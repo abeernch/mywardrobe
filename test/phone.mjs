@@ -57,16 +57,20 @@ try {
 
   for (const tab of ['Tops', 'Bottoms', 'Layers', 'Suits', 'Shoes', 'Eastern']) { await tap('Wardrobe', 'nav'); await tap(tab, '.tabs'); await shot('05_' + tab.toLowerCase()); check(await broken() === 0, `pictures under ${tab} load`); }
   await tap('Shoes', '.tabs'); await tap('Brown lace-up boots'); await tap('Turn it'); await shot('06_boots');
-  await has('Ten ways to wear them', 'The boots');
-  await js(`document.querySelector('main').scrollTop = 700`); await shot('07_ways');
+  await has('ways to wear them', 'The boots');
+  await js(`document.querySelector('main').scrollTop = 700`); await shot('07_ways'); await tap('Night', '.tabs'); await shot('07_ways_night'); await tap('Day', '.tabs');
   await js(`document.querySelectorAll('.shelf button')[1].click()`); await shot('08_outfit'); await tap('More like this'); await has('Showing more like this', 'The outfit');
-  sh('input keyevent KEYCODE_BACK'); await sleep(700); await has('Ten ways to wear them', 'Back from the outfit');
+  sh('input keyevent KEYCODE_BACK'); await sleep(700); await has('ways to wear them', 'Back from the outfit');
 
   await tap('Wardrobe', 'nav'); await tap('Tops', '.tabs'); await tap('Pink tipped polo'); await tap('Change status'); await tap('Lent out'); await sleep(500);
   await js(`document.querySelector('.field input').focus()`); sh('input text Hamza'); await sleep(500); await shot('09_lent'); await tap('Save');
   await has('With Hamza', 'The polo');
-  await tap('Outfits', 'nav'); await sleep(14000); await shot('09_outfits'); await has('Smart casual', 'Categories'); await tap('Walima'); await sleep(1500); await shot('09_walima'); await has('suit', 'The Walima outfits');
+  await tap('Outfits', 'nav'); await sleep(14000); await shot('09_outfits'); await has('Smart casual', 'Categories'); await tap('Day', '.tabs'); await sleep(9000); await tap('Office'); await sleep(1500); await shot('09_office'); await tap('Show more'); await sleep(6000); check(await js(`document.querySelectorAll('.shelf button').length`) > 20, 'Show more brings more than twenty'); check(await broken() === 0, 'pictures of the outfits load'); sh('input keyevent KEYCODE_BACK'); await sleep(900); await tap('Walima'); await sleep(1500); await shot('09_walima'); await has('suit', 'The Walima outfits');
   await tap('Wardrobe', 'nav'); await tap('Layers', '.tabs'); await tap('Maroon reversible jacket'); await tap('Turn it inside out'); await shot('09_reversible'); await has('Navy reversible jacket', 'The other side of the jacket');
+  // An outfit of his own: navy wool coat, white shirt, grey dress trousers.
+  await tap('Outfits', 'nav'); await tap('Make your own'); await tap('Jacket or coat'); await tap('Navy wool coat'); await tap('Top'); await tap('Uniworth white shirt'); await tap('Trousers or suit'); await tap('Grey dress trousers'); await tap('Shoes', 'main'); await tap('Brown lace-up boots'); await shot('09_make'); await has('Good for', 'The outfit he made'); await tap('Save outfit'); await shot('09_mine'); await has('Your own outfits', 'After saving');
+  await tap('Wardrobe', 'nav'); await tap('Still to wear'); await shot('09_still'); await has('pieces so far', 'Still to wear');
+  await tap('Wardrobe', 'nav'); await tap('Bottoms', '.tabs'); await tap('Mid blue jeans'); await tap('Condition'); await tap('Rough jobs only'); await sleep(2500); await shot('09_condition'); await has('kept for rough jobs', 'The jeans'); check(await js(`app.items().find(i => i.id === 'b10').cond`) === 'rough', 'the condition is kept');
   await tap('Laundry', 'nav'); await shot('10_laundry');
 
   await tap('Plan', 'nav'); await shot('11_plan');
@@ -88,9 +92,9 @@ try {
   await has('Take a photo', 'After leaving the gallery');
 
   // Everything is still there after closing the app.
-  await sleep(6000); const before = await js('JSON.stringify([app.state().log, app.state().added.length, app.state().edits.p10.lentTo])');
+  await sleep(6000); const before = await js('JSON.stringify([app.state().log, app.state().added.length, app.state().edits.p10.lentTo, app.state().mine])');
   sh(`am force-stop ${PKG}`); await start(); await sleep(1500);
-  check(await js('JSON.stringify([app.state().log, app.state().added.length, app.state().edits.p10.lentTo])') === before, 'the log survives closing the app'); await shot('20_again');
+  check(await js('JSON.stringify([app.state().log, app.state().added.length, app.state().edits.p10.lentTo, app.state().mine])') === before, 'the log survives closing the app'); await shot('20_again');
   await sleep(9000);
   check(+sh(`run-as ${PKG} ls files/days | grep -c png`) >= 7, 'a week of widget pictures is ready');
   sh(`am start -W -n ${PKG}/.CheckActivity`); await sleep(2500); await shot('21_widget');

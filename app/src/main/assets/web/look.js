@@ -15,7 +15,16 @@ function place(i, v, z, at, wait) {
   if (w && h) { if (w / h > r) w = h * r; else h = w / r; } else if (w) h = w / r; else w = h * r;
   return { i, v, z, wait, w, h, x: at.right !== undefined ? W - at.right - w : at.x + (at.mid ? (at.mid - w) / 2 : 0), y: at.bottom !== undefined ? H - at.bottom - h : at.y };
 }
+// An outfit that is still being put together: each chosen piece in its own place.
+function part(p) {
+  const out = [], f = (i, z, at) => i && out.push(place(i, viewsOf(i).find(v => v.endsWith('-pair')) || viewsOf(i)[0], z, at, 0)), l = p.outer || p.mid;
+  f(p.bottom, 1, { right: 4, y: 134, h: 262, w: 176 }); f(p.top, 2, l ? { right: 0, y: 2, w: 182, h: 178 } : { x: 0, y: 6, w: 214, h: 224 });
+  if (p.outer && p.mid) f(p.mid, 3, { x: 108, y: 22, w: 160, h: 170 });
+  f(l, 4, { x: 0, y: 14, w: 184, h: 252 }); f(p.shoes, 5, { x: 6, bottom: 2, w: 148 });
+  return out;
+}
 export function layout(p, extras = []) {
+  if (!p.full && !(p.top && p.bottom)) return part(p);
   const out = [], shoe = p.shoes && (viewsOf(p.shoes).find(v => v.endsWith('-pair')) || viewsOf(p.shoes)[0]), first = i => viewsOf(i)[0];
   if (p.full) {
     out.push(place(p.full, first(p.full), 1, { x: p.outer ? 110 : 40, y: 4, h: 370, w: 230 }, 0));

@@ -20,15 +20,55 @@ test('every piece has its pictures and known values', () => {
     for (const v of i.views) { assert.ok(sizes[v], v); assert.ok(fs.existsSync(new URL(`pics/${v}.webp`, web)) && fs.existsSync(new URL(`thumbs/${v}.webp`, web)), v); }
   }
 });
-test('every top, pair of trousers, jacket and pair of shoes has ten ways to wear it', () => {
+test('every piece can be worn: up to twenty good ways, and at least a few', () => {
   const c = ctx();
   for (const i of c.items) {
-    const w = E.waysToWear(i.id, c);
-    assert.equal(w.length, 10, `${i.name}: ${w.length}`);
+    if (i.cond === 'rough') continue;
+    const day = E.waysToWear(i.id, { ...c, time: 'day' }), night = E.waysToWear(i.id, { ...c, time: 'night' }), w = E.waysToWear(i.id, c);
+    assert.ok(w.length >= 4 && w.length <= 20 && day.length <= 20 && night.length <= 20, `${i.name}: ${w.length}`);
+    assert.ok(day.length + night.length >= 4, `${i.name}: ${day.length} by day, ${night.length} after dark`);
     assert.ok(w.every(o => E.partsOf(o.p).some(x => x.id === i.id)), i.name);
-    assert.equal(new Set(w.map(o => o.key)).size, 10, i.name);
-    if (E.slotOf(i) === 'top') assert.ok(new Set(w.map(o => o.p.bottom.id)).size >= 8, i.name + ' should get at least eight different trousers');
+    assert.equal(new Set(w.map(o => o.key)).size, w.length, i.name);
+    assert.ok(!E.waysToWear(i.id, { ...c, time: 'night' }).some(o => ['o', 'p', 'k'].includes(o.occ)), i.name);
   }
+});
+test('nothing is left out: every piece turns up in the full lists', () => {
+  const seen = new Set(), c = ctx({ weather: null });
+  for (const k of E.CATEGORIES.flatMap(g => g[1])) { const x = E.category(k); for (const time of ['day', 'night']) if (E.hasTime(x.occ, time)) for (const o of E.everyOutfit(x.occ, { ...c, event: x.event, time })) E.partsOf(o.p).forEach(i => seen.add(i.id)); }
+  assert.deepEqual(seeds.filter(i => !seen.has(i.id)).map(i => i.name), []);
+});
+test('the navy wool coat, a white formal shirt and the grey dress trousers is offered', () => {
+  const c = ctx({ weather: { day: 15, eve: 11, min: 6, max: 19, rain: 5 } }), has = o => o.p.outer?.id === 'c03' && o.p.top?.colour === 'white' && o.p.bottom?.id === 'b14';
+  for (const [occ, time] of [['o', 'day'], ['d', 'night']]) assert.ok(E.everyOutfit(occ, { ...c, time }).some(has), occ);
+  for (const id of ['c03', 'b14']) assert.ok(['day', 'night'].some(time => E.waysToWear(id, { ...c, time, all: true }).some(has)), id);
+});
+test('nothing that looks out of place', () => {
+  for (const [sky, weather] of Object.entries(SKY)) for (const occ of Object.keys(E.OCCASIONS)) if (occ !== 'j') for (const { p } of E.build(occ, ctx({ weather, any: true }))) {
+    const say = `${occ} ${sky} ${E.outfitName(p)}`, seen = [p.top, p.mid, p.outer, p.bottom];
+    if (p.bottom.kind === 'cargo') assert.ok(p.top.kind !== 'shirt' && !['boot', 'oxford', 'casualshoe'].includes(p.shoes?.kind), say);
+    if (!['g', 'h', 'k'].includes(occ)) assert.ok(!seen.some(i => i?.loud), 'loud without being asked: ' + say);
+    assert.ok(seen.filter(i => i && i.bold > 0).length <= 1 || (p.mid && p.top.kind === 'tee'), 'two patterns: ' + say);
+    if (p.outer && p.outer.warm >= .6 && p.outer.kind === 'jacket') assert.ok(E.feelsFor(weather, occ) <= 4, say);
+    if (p.outer?.rain > 1) assert.ok(weather.rain >= 40, say);
+  }
+});
+test('day and night differ', () => {
+  const night = E.build('d', ctx({ time: 'night', any: true })), day = E.build('c', ctx({ time: 'day', any: true }));
+  assert.ok(night.length > 50 && day.length > 50);
+  for (const { p } of night) assert.ok(p.bottom.lab[0] < 60 && p.shoes.kind !== 'runner', E.outfitName(p));
+  assert.ok(!E.hasTime('o', 'night') && E.build('o', ctx({ time: 'night' })).length === 0);
+});
+test('a piece in bad condition is only for rough jobs', () => {
+  const c = ctx();
+  for (const occ of Object.keys(E.OCCASIONS)) assert.equal(E.build(occ, c).some(o => o.p.bottom.id === 'b05'), occ === 'j', occ);
+  const jobs = E.build('j', ctx({ time: 'day', weather: SKY.cold })); assert.ok(jobs.every(o => o.p.bottom.id === 'b05' && o.p.top.kind !== 'shirt'));
+  assert.ok(!E.unworn(c.items).some(i => i.id === 'b05') && E.waysToWear('b05', c).length >= 4);
+  const items = fresh(); items.find(i => i.id === 's08').cond = 'worn'; assert.ok(!E.build('o', ctx({ items })).some(o => o.p.top.id === 's08'));
+});
+test('your own outfits are offered as they are', () => {
+  const ids = { top: 's14', bottom: 'b08', shoes: 'f05' }, mine = [{ occ: 'c', ids }], o = E.build('c', ctx({ mine }));
+  assert.ok(o.slice(0, 3).some(x => x.mine && x.key === E.keyOf(Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, seeds.find(i => i.id === id)])))));
+  assert.ok(!E.build('o', ctx({ mine })).some(x => x.mine));
 });
 test('firm rules hold in every outfit, in every weather', () => {
   const items = [...fresh(), ...eastern(), thing('shorts', 'navy'), thing('sandal', 'brown'), thing('sweater', 'charcoal'), thing('hoodie', 'grey'), thing('blazer', 'navy'), thing('jogger', 'grey'), thing('chukka', 'tan')];
@@ -58,10 +98,10 @@ test('every category has at least ten outfits, apart from the gym', () => {
 test('blazers and jackets stay where they belong', () => {
   for (const [sky, weather] of Object.entries(SKY)) for (const occ of Object.keys(E.OCCASIONS)) for (const { p } of E.build(occ, ctx({ weather, any: true }))) {
     const o = p.outer, say = `${occ} ${sky} ${E.outfitName(p)}`; if (!o) continue;
-    if (o.kind === 'blazer') { assert.ok(!['g', 'h', 'k', 't'].includes(occ) && !['runner', 'sandal'].includes(p.shoes.kind) && !p.mid && (p.top.kind !== 'shirt' || p.top.long), say); assert.ok(p.bottom.kind === 'jeans' || o.colour !== p.bottom.colour, 'half a suit: ' + say); if (o.linen) assert.ok(sky !== 'cold', say); }
+    if (o.kind === 'blazer') { assert.ok(!['g', 'h', 'k', 't'].includes(occ) && !['runner', 'sandal'].includes(p.shoes.kind) && (!p.mid || p.mid.kind === 'sweater') && (p.top.kind !== 'shirt' || p.top.long), say); assert.ok(p.bottom.kind === 'jeans' || o.colour !== p.bottom.colour, 'half a suit: ' + say); if (o.linen) assert.ok(sky !== 'cold', say); }
     if (o.kind === 'jacket') assert.ok(!['m', 'w', 'e', 'f', 'h'].includes(occ), say);
     if (o.sport) assert.ok(['g', 'k', 'c', 't'].includes(occ) && p.top.kind !== 'shirt', say);
-    if (o.kind === 'coat') assert.ok(E.feelsFor(weather, occ) <= 16 && !['g', 'h', 'k'].includes(occ) && p.shoes.kind !== 'runner', say);
+    if (o.kind === 'coat') assert.ok(E.feelsFor(weather, occ) <= 18 && !['g', 'h', 'k'].includes(occ) && p.shoes.kind !== 'runner', say);
     if (p.bottom.kind === 'suit') assert.ok(o.kind === 'coat' && p.top.long, say);
     if (o.kind === 'waistcoat') assert.ok(['w', 'e', 'd', 'y', 'f'].includes(occ) && p.top.long, say);
   }
@@ -129,7 +169,7 @@ test('shalwar kameez leads for prayers, Eid and weddings once there is one', () 
 test('cold days bring the jacket, hot days drop it', () => {
   assert.ok(E.dayOptions('c', ctx({ weather: SKY.cold })).slice(0, 5).every(o => o.p.outer));
   assert.ok(E.dayOptions('o', ctx({ weather: SKY.cold })).slice(0, 5).every(o => o.p.outer));
-  assert.ok(E.dayOptions('o', ctx({ weather: { ...SKY.cold, rain: 90 } })).slice(0, 5).some(o => o.p.outer.id === 'j02'));
+  const wet = { ...SKY.cold, rain: 90 }; for (const o of E.dayOptions('o', ctx({ weather: wet }))) assert.ok(o.p.outer?.rain || /take a rain jacket/.test(E.why(o, wet)), E.outfitName(o.p));
   assert.ok(E.dayOptions('c', ctx({ weather: SKY.hot })).every(o => !o.p.outer));
 });
 test('washing comes sooner in the heat', () => {
@@ -146,9 +186,9 @@ test('packing uses fewer pieces than a new outfit every day', () => {
   assert.ok(r.days.every(d => d.pick)); assert.ok(r.items.length <= 12, 'packed ' + r.items.length);
   assert.equal(new Set(r.days.map(d => d.pick.core)).size, days.length);
 });
-test('what is missing starts with warmth, the gym and shalwar kameez, and is quick', () => {
+test('what is missing starts with the gym and shalwar kameez, leaves out what he owns, and is quick', () => {
   const t = Date.now(), names = E.whatIsMissing(ctx()).map(g => g.item.name);
-  assert.ok(names.some(n => /sweater/i.test(n)) && names.slice(0, 4).some(n => /joggers/i.test(n)) && names.slice(0, 4).some(n => /shalwar/i.test(n)), names.join());
+  assert.ok(!names.some(n => /sweater|white shirt/i.test(n)) && names.slice(0, 4).some(n => /joggers/i.test(n)) && names.slice(0, 4).some(n => /shalwar/i.test(n)), names.join());
   assert.ok(Date.now() - t < 8000);
 });
 test('a shop find is counted and compared', () => {

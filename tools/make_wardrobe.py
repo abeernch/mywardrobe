@@ -43,13 +43,23 @@ T = [
     ('s11', 'Red check shirt', 'Chase Up', 'shirt', 'red', 'check', 1, 5.0, .15, 'right', {'long': 1}),
     ('s12', 'Royal blue elbow patch shirt', 'Charcoal', 'shirt', 'royal', 'plain', 0, 5.0, .15, 'right', {'long': 1}),
     ('s13', 'Red stripe shirt', 'Nautica', 'shirt', 'pink', 'stripe', 1, 5.2, .15, 'right', {'long': 1}),
-    ('s14', 'Rust stripe shirt', 'Jack and Jones', 'shirt', 'rust', 'stripe', 3, 3.6, .10, 'right'),
+    ('s14', 'Rust stripe shirt', 'Jack and Jones', 'shirt', 'rust', 'stripe', 3, 3.6, .10, 'right', {'loud': 1}),
     ('s15', 'Plum check shirt', 'Arrow', 'shirt', 'plum', 'check', 1, 4.6, .10, 'right'),
     ('s16', 'Navy micro gingham shirt', 'Tallia', 'shirt', 'midblue', 'check', 1, 6.0, .15, 'right', {'long': 1}),
     ('s17', 'Maroon check shirt', '', 'shirt', 'burgundy', 'check', 2, 5.0, .15, 'right', {'long': 1}),
     ('s18', 'Peach shirt', 'Croft and Barrow', 'shirt', 'peach', 'plain', 0, 4.8, .10, 'right'),
     ('s19', 'Blue check shirt', 'Dockers', 'shirt', 'midblue', 'check', 2, 4.4, .10, 'right'),
-    ('s20', 'White shirt', 'Marks and Spencer', 'shirt', 'white', 'plain', 0, 7.0, .14, 'snug', {'long': 1}),
+    ('s20', 'White shirt', 'Marks and Spencer', 'shirt', 'white', 'plain', 0, 7.0, .14, 'right', {'long': 1}),
+    ('s21', '^Uniworth black shirt', 'Uniworth', 'shirt', 'black', 'plain', 0, 6.4, .15, 'right', {'long': 1}),
+    ('s22', 'Charcoal and maroon stripe shirt', 'Marks and Spencer', 'shirt', 'charcoal', 'stripe', 1, 6.0, .15, 'right', {'long': 1}),
+    ('s23', 'Plum shirt', 'Moss Esq', 'shirt', 'plum', 'plain', 0, 6.2, .15, 'right', {'long': 1}),
+    ('s24', 'Blue mini gingham shirt', 'Marks and Spencer', 'shirt', 'lightblue', 'check', 1, 6.2, .15, 'right', {'long': 1}),
+    ('s25', 'Blue twill shirt', 'Moss Esq', 'shirt', 'midblue', 'plain', 0, 6.3, .15, 'right', {'long': 1}),
+    ('s26', '^Ciro Citterio white shirt', 'Ciro Citterio', 'shirt', 'white', 'plain', 0, 6.9, .14, 'snug', {'long': 1}),
+    ('s27', '^Uniworth white shirt', 'Uniworth', 'shirt', 'white', 'plain', 0, 7.0, .14, 'right', {'long': 1}),
+    ('s28', '^Debenhams black shirt', 'Debenhams', 'shirt', 'black', 'plain', 0, 6.5, .15, 'right', {'long': 1}),
+    ('s29', 'White easy-iron shirt', 'Marks and Spencer', 'shirt', 'white', 'plain', 0, 7.0, .14, 'right', {'long': 1}),
+    ('s30', 'Blue and white stripe shirt', 'Marks and Spencer', 'shirt', 'lightblue', 'stripe', 1, 7.2, .15, 'right', {'long': 1}),
     # layers
     ('j01', 'Light grey hooded jacket', '', 'jacket', 'lightgrey', 'plain', 0, 3.4, .30, 'right', {'rain': 1, 'hood': 1}),
     ('j02', 'Navy rain jacket', 'Dunnes', 'jacket', 'navy', 'plain', 0, 3.4, .24, 'right', {'rain': 2, 'hood': 1}),
@@ -59,18 +69,32 @@ T = [
     ('j06', 'Charcoal tweed blazer', '', 'blazer', 'charcoal', 'plain', 0, 6.2, .42, 'right'),
     ('j07', 'Stone linen blazer', 'Marks and Spencer', 'blazer', 'beige', 'plain', 0, 6.3, .22, 'right', {'linen': 1}),
     ('w01', 'Black waistcoat', '', 'waistcoat', 'black', 'plain', 0, 7.0, .16, 'right'),
-    ('h01', 'Navy zip hoodie', '', 'hoodie', 'navy', 'plain', 0, 3.0, .34, 'right'),
-    ('j08', 'Maroon track jacket', '', 'jacket', 'burgundy', 'plain', 0, 2.3, .26, 'right', {'sport': 1}),
+    ('h01', 'Navy zip hoodie', '', 'hoodie', 'navy', 'plain', 0, 3.0, .34, 'right', {'zip': 1}),
+    ('j08', 'Maroon track jacket', '', 'jacket', 'burgundy', 'plain', 0, 2.3, .26, 'right', {'sport': 1, 'loud': 1}),
     ('j09', 'Olive bomber jacket', '', 'jacket', 'olive', 'plain', 0, 4.3, .30, 'right'),
-    ('j10', 'Dark olive bomber', 'Cougar', 'jacket', 'olive', 'plain', 0, 3.3, .36, 'right'),
-    ('j11', 'Brown fleece-lined jacket', 'Wanlisidun', 'jacket', 'brown', 'plain', 0, 3.6, .55, 'right'),
+    ('j10', 'Dark olive bomber', 'Cougar', 'jacket', 'olive', 'plain', 0, 3.3, .36, 'right', {'rough': 1}),
+    ('j11', 'Brown fleece-lined jacket', 'Wanlisidun', 'jacket', 'brown', 'plain', 0, 3.6, .55, 'right', {'rough': 1}),
     ('j12', 'Maroon reversible jacket', '', 'jacket', 'burgundy', 'plain', 0, 3.7, .34, 'right', {'side': 'j13'}),
     ('j13', 'Navy reversible jacket', '', 'jacket', 'navy', 'plain', 0, 4.3, .34, 'right', {'side': 'j12', 'same': 'j12'}),
     ('j14', 'Olive quilted bomber', 'G-Star Raw', 'jacket', 'olive', 'plain', 0, 3.9, .46, 'right'),
     ('j15', 'Navy quilted jacket', 'Polo Ralph Lauren', 'jacket', 'navy', 'plain', 0, 5.0, .42, 'right'),
-    ('j16', 'Desert camo jacket', '', 'jacket', 'beige', 'print', 3, 2.6, .50, 'right'),
-    ('j17', 'Maroon and black puffer', 'Cougar', 'jacket', 'burgundy', 'plain', 0, 3.4, .62, 'right', {'hood': 1}),
+    ('j16', 'Desert camo jacket', '', 'jacket', 'beige', 'print', 3, 2.6, .50, 'right', {'loud': 1}),
+    ('j17', 'Maroon and black puffer', 'Cougar', 'jacket', 'burgundy', 'plain', 0, 3.4, .62, 'right', {'hood': 1, 'loud': 1}),
     ('k01', 'Navy stripe sweater', 'Cedarwood State', 'sweater', 'navy', 'stripe', 2, 4.3, .28, 'right'),
+    ('k02', 'Navy basket weave sweater', 'LC Waikiki', 'sweater', 'navy', 'plain', 0, 4.9, .30, 'right'),
+    ('k03', 'Light grey sweater', 'Basic House', 'sweater', 'lightgrey', 'plain', 0, 5.1, .27, 'right'),
+    ('k04', 'Mustard sweatshirt', 'Splash', 'sweater', 'mustard', 'plain', 0, 3.9, .30, 'right', {'over': 'tee'}),
+    ('k05', 'Grey button-neck sweater', 'Randist', 'sweater', 'charcoal', 'plain', 0, 4.5, .34, 'right', {'over': 'tee'}),
+    ('k06', 'Maroon V-neck sweater', 'Marks and Spencer', 'sweater', 'burgundy', 'plain', 0, 5.4, .25, 'right', {'over': 'shirt'}),
+    ('k07', 'Navy crew neck sweater', 'LC Waikiki', 'sweater', 'navy', 'plain', 0, 5.3, .25, 'right'),
+    ('k08', 'Marl cable knit sweater', 'LCW Casual', 'sweater', 'grey', 'plain', 0, 4.6, .42, 'right'),
+    ('h02', 'White Leclerc hoodie', 'Daigen', 'hoodie', 'white', 'graphic', 3, 2.2, .34, 'right', {'loud': 1}),
+    ('h03', 'Grey print hoodie', 'Jack and Jones', 'hoodie', 'lightgrey', 'graphic', 1, 2.8, .34, 'right'),
+    ('h04', 'Grey hoodie with green hood', 'H&M', 'hoodie', 'lightgrey', 'graphic', 1, 2.8, .35, 'right'),
+    ('h05', 'Blue logo hoodie', 'Under Armour', 'hoodie', 'navy', 'graphic', 2, 2.3, .34, 'loose', {'loud': 1, 'sport': 1}),
+    ('h06', 'Blue logo hoodie', 'adidas', 'hoodie', 'midblue', 'graphic', 2, 2.3, .32, 'right', {'loud': 1, 'sport': 1}),
+    ('h07', 'Navy and grey hoodie', 'H&M', 'hoodie', 'navy', 'plain', 0, 3.1, .35, 'right', {'lab': [24, 6, -20]}),
+    ('h08', 'Teal and black hoodie', 'Under Armour', 'hoodie', 'teal', 'graphic', 1, 2.3, .34, 'loose', {'loud': 1, 'sport': 1}),
     ('c01', 'Grey check coat', 'Candidman', 'coat', 'grey', 'check', 1, 6.2, .58, 'right'),
     ('c02', 'Charcoal cashmere coat', 'Facis', 'coat', 'charcoal', 'plain', 0, 7.2, .66, 'right'),
     ('c03', 'Navy wool coat', 'Lyle and Scott', 'coat', 'navy', 'plain', 0, 6.2, .60, 'right'),
@@ -81,7 +105,7 @@ T = [
     ('b02', 'Sage green cargos', '', 'cargo', 'olive', 'plain', 0, 3.2, .24, 'loose', {'easy': 1}),
     ('b03', 'Charcoal trousers', 'Weatherproof', 'chino', 'charcoal', 'plain', 0, 5.6, .25, 'right'),
     ('b04', 'Navy trousers', 'English Laundry', 'chino', 'navy', 'plain', 0, 5.4, .24, 'right'),
-    ('b05', 'Olive brown chinos', 'American Eagle', 'chino', 'olive', 'plain', 0, 5.0, .24, 'right'),
+    ('b05', 'Olive brown chinos', 'American Eagle', 'chino', 'olive', 'plain', 0, 4.4, .24, 'right', {'cond': 'rough'}),
     ('b06', 'Dark blue jeans', 'BOSS', 'jeans', 'indigo', 'plain', 0, 4.6, .28, 'right'),
     ('b07', 'Light blue jeans', 'BOSS', 'jeans', 'midblue', 'plain', 0, 3.6, .28, 'right'),
     ('b08', 'Navy cargos', '', 'cargo', 'navy', 'plain', 0, 3.2, .24, 'loose', {'easy': 1}),
@@ -91,6 +115,12 @@ T = [
     ('b12', 'Dark navy trousers', 'English Laundry', 'chino', 'navy', 'plain', 0, 5.5, .24, 'loose'),
     ('b13', 'Navy dress trousers', '', 'dress', 'navy', 'plain', 0, 7.0, .24, 'right'),
     ('b14', 'Grey dress trousers', 'Next Tailoring', 'dress', 'grey', 'plain', 0, 6.8, .24, 'right'),
+    ('b16', 'Beige dress trousers', '', 'dress', 'beige', 'plain', 0, 6.3, .23, 'right'),
+    ('b17', 'Light stone chinos', 'Alesbury', 'chino', 'beige', 'plain', 0, 5.2, .22, 'right'),
+    ('b18', 'Slate dress trousers', '', 'dress', 'charcoal', 'plain', 0, 6.7, .23, 'right'),
+    ('b19', 'Grey pleated trousers', 'Jack Reid', 'dress', 'grey', 'plain', 0, 6.6, .24, 'right'),
+    ('b20', 'Navy pleated trousers', 'Marks and Spencer', 'dress', 'navy', 'plain', 0, 6.8, .25, 'right'),
+    ('b21', 'Charcoal check trousers', 'Splash', 'dress', 'charcoal', 'plain', 0, 6.7, .24, 'right'),
     # shoes
     ('f01', 'Black running shoes', 'ASICS', 'runner', 'black', 'plain', 0, 2.0, 0, 'right'),
     ('f02', 'Grey running shoes', 'HOKA', 'runner', 'grey', 'plain', 0, 2.2, 0, 'right'),
@@ -108,7 +138,7 @@ def main():
     out = []
     for row in T:
         i, name, brand, kind, colour, pattern, bold, dress, warm, fit = row[:10]
-        extra = row[10] if len(row) > 10 else {}
+        extra = dict(row[10]) if len(row) > 10 else {}
         r = raw[i]
         size = (r.get('label_size') or '').replace(' / ', ' or ')
         views = {'boot': ['', '-angle', '-pair'], 'chino': ['', '-folded']}
@@ -116,7 +146,7 @@ def main():
         if '' not in v:
             v = v[:1]
         out.append(dict(id=i, name=name.lstrip('^'), **({'proper': 1} if name[0] == '^' else {}), brand=brand, size=size, kind=kind, colour=colour,
-                        lab=[round(x) for x in (r.get('lab') or LAB_SHOES[colour])], pattern=pattern, bold=bold, dress=dress, warm=warm, fit=fit,
+                        lab=extra.pop('lab', None) or [round(x) for x in (r.get('lab') or LAB_SHOES[colour])], pattern=pattern, bold=bold, dress=dress, warm=warm, fit=fit,
                         views=[i + t for t in v], **extra))
     ids = [o['id'] for o in out]
     assert sorted(ids) == sorted(raw) and len(set(ids)) == len(ids), set(raw) ^ set(ids)
