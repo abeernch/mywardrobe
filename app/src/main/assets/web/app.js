@@ -48,15 +48,20 @@ const saved = (ids, occ) => { const p = people(ids); if (!((p.top && p.bottom) |
 const wornOn = d => S.log.filter(l => l.date === d);
 
 // The week is worked out once and shared by Today, Plan, the widget and the reminder, so they always agree.
-function week() {
-  if (cache.week) return cache.week;
-  const t = today(), days = [];
-  for (let k = 0; k < 8; k++) days.push(forDate(E.addDays(t, k)));
-  const done = wornOn(t);
-  if (done.length) { const l = done[done.length - 1], rest = E.planDays(days.slice(1), baseCtx()); return cache.week = [{ ...days[0], occ: l.occ, worn: true, pick: saved(l.ids, l.occ), options: [] }, ...rest]; }
-  return cache.week = E.planDays(days, baseCtx());
+// Today comes first and the other days follow, so the first screen never waits for the whole week.
+function upTo(n) {
+  if (!cache.plan) {
+    const t = today(), days = [], done = wornOn(t), out = [];
+    for (let k = 0; k < 8; k++) days.push(forDate(E.addDays(t, k)));
+    if (done.length) { const l = done[done.length - 1]; out.push({ ...days.shift(), occ: l.occ, worn: true, pick: saved(l.ids, l.occ), options: [] }); }
+    cache.plan = { days, out, next: E.planner(baseCtx()) };
+  }
+  const { days, out, next } = cache.plan;
+  while (out.length < n && days.length) out.push(next(days.shift()));
+  return out;
 }
-const optionsFor = (d, occ, event, time = E.usualTime(occ)) => { const w = week().find(x => x.date === d); return w && w.occ === occ && !w.worn && w.event === event && time === E.usualTime(occ) ? w.options : (cache['o' + d + occ + time + JSON.stringify(event)] ||= E.dayOptions(occ, { ...baseCtx(), time, date: d, weather: weatherOn(d), event, ironOk: d !== today() })); };
+const week = () => upTo(8);
+const optionsFor = (d, occ, event, time = E.usualTime(occ)) => { const w = (d === today() ? upTo(1) : week()).find(x => x.date === d); return w && w.occ === occ && !w.worn && w.event === event && time === E.usualTime(occ) ? w.options : (cache['o' + d + occ + time + JSON.stringify(event)] ||= E.dayOptions(occ, { ...baseCtx(), time, date: d, weather: weatherOn(d), event, ironOk: d !== today() })); };
 
 let preparing;
 function prepareDays() {                                    // pictures for the home screen widget and the reminder
@@ -64,6 +69,7 @@ function prepareDays() {                                    // pictures for the 
   clearTimeout(preparing);
   preparing = setTimeout(async () => {
     const list = [];
+    for (let k = 1; k <= 8; k++) { upTo(k); const plan = cache.plan; await new Promise(r => setTimeout(r, 40)); if (cache.plan !== plan) return prepareDays(); }      // something changed: start again
     for (const d of week().slice(0, 8)) {
       const e = d.event, label = d.occ === 'w' && e?.event ? e.event : OCCASIONS[d.occ].name;
       const day = { date: d.date, title: label, name: d.pick ? E.outfitName(d.pick.p) : 'Nothing clean for this yet', iron: d.pick ? E.partsOf(d.pick.p).filter(i => i.status === 'iron').map(said).join(', ') : '', wall: WALLS[d.occ], worn: !!d.worn };
@@ -158,7 +164,7 @@ const Times = ({ value, pick }) => html`<div class="tabs" role="group" aria-labe
 
 // ---------- screens ----------
 function Today() {
-  const d = today(), day = week()[0], occ = ui.occ || day.occ, ev = occ === 'w' ? S.dates[d]?.event || null : null;
+  const d = today(), day = upTo(1)[0], occ = ui.occ || day.occ, ev = occ === 'w' ? S.dates[d]?.event || null : null;
   if (day.worn && !ui.again && day.pick) return Worn(day);
   const both = E.hasTime(occ, 'night') && !['g', 'h', 'w'].includes(occ), time = both && ui.time || E.usualTime(occ), options = optionsFor(d, occ, ev, time), o = options.length ? options[ui.n % options.length] : null, w = day.weather;
   const old = !o || ui.n ? null : E.forgotten(owned(), d)[0], put = E.season(owned(), d);
@@ -574,7 +580,7 @@ function Settings() {
 const SCREENS = { today: Today, wardrobe: Wardrobe, item: Item, outfit: Outfit, laundry: Laundry, plan: Plan, day: Day, outfits: Outfits, category: Category, make: Make, choose: Choose, mine: Mine, unworn: Unworn, add: Add, edit: Edit, missing: Missing, season: Season, trip: Trip, worn: WornScreen, settings: Settings };
 const HOME = { item: 'wardrobe', outfit: 'outfits', category: 'outfits', make: 'outfits', choose: 'outfits', mine: 'outfits', unworn: 'wardrobe', add: 'wardrobe', edit: 'wardrobe', missing: 'wardrobe', season: 'wardrobe', day: 'plan', trip: 'plan', worn: 'plan', settings: 'plan' };
 function App() {
-  const s = ui.screen, day = s === 'today' ? week()[0] : null, occ = day ? ui.occ || day.occ : s === 'outfit' ? ui.o.occ : s === 'day' ? ui.occ : s === 'category' ? E.category(ui.key).occ : null, here = stack[0]?.screen && HOME[s] ? (['today', 'outfits', 'wardrobe', 'laundry', 'plan'].includes(stack[0].screen) ? stack[0].screen : HOME[s]) : HOME[s] || s;
+  const s = ui.screen, day = s === 'today' ? upTo(1)[0] : null, occ = day ? ui.occ || day.occ : s === 'outfit' ? ui.o.occ : s === 'day' ? ui.occ : s === 'category' ? E.category(ui.key).occ : null, here = stack[0]?.screen && HOME[s] ? (['today', 'outfits', 'wardrobe', 'laundry', 'plan'].includes(stack[0].screen) ? stack[0].screen : HOME[s]) : HOME[s] || s;
   return html`<div class="wall" style=${`background-color:${occ ? WALLS[occ] : PLAIN}`}>
     <div class=${'sun' + (occ ? ' on' : '')} aria-hidden="true"><div><i></i><i></i><i></i><i></i></div></div>
     ${SCREENS[s]()}

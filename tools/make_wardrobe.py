@@ -140,7 +140,7 @@ def main():
         i, name, brand, kind, colour, pattern, bold, dress, warm, fit = row[:10]
         extra = dict(row[10]) if len(row) > 10 else {}
         r = raw[i]
-        size = (r.get('label_size') or '').replace(' / ', ' or ')
+        size = (r.get('label_size') or '').replace(' / ', '/' if i[0] in 'bu' else ' or ')
         views = {'boot': ['', '-angle', '-pair'], 'chino': ['', '-folded']}
         v = [t for t in ('', '-angle', '-pair', '-folded') if i + t in sizes]
         if '' not in v:

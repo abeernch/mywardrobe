@@ -278,7 +278,7 @@ function layerWith(mid, outer, t, b) {
   } else if (is(outer, 'waistcoat')) { if (mid || !goodShirt(t) || !is(b, 'dress')) return false; }
   else if (is(outer, 'shawl')) return false;
   else {                                                                                             // casual jackets
-    if (!mid && outer.lab[0] > 40 && dE(outer.lab, t.lab) < 12) return false;                        // two pieces of the same pale colour run together
+    if (!mid && ((outer.lab[0] > 40 && dE(outer.lab, t.lab) < 12) || (outer.colour === t.colour && outer.lab[0] > 60))) return false;                        // two pieces of the same pale colour run together
     if (is(b, 'dress') || t.dress >= 6.2) return false;
     if (is(b, 'cargo') && outer.dress >= 4.8) return false;
     if ((outer.rough || outer.hood || outer.rain) && (is(b, 'chino') || (is(t, 'shirt') && !mid) || is(b, 'dress'))) return false;
@@ -679,11 +679,13 @@ export function extrasFor(o, items, w) {
 
 // ---------- the week ----------
 // days: [{ date, occ, event, weather, fixed }]. Each day uses up clean clothes, so later days only get what is left.
-export function planDays(days, ctx) {
-  const items = ctx.items.map(i => ({ ...i })), log = [...(ctx.log || [])], out = [];
-  let last = null; const coats = [];                                                                              // which jacket on which day
-  for (const d of days) {
-    const c = { ...ctx, items, log, time: d.time || usualTime(d.occ), date: d.date, weather: d.weather, event: d.event, ironOk: d !== days[0] };
+export function planDays(days, ctx) { const next = planner(ctx); return days.map(next); }
+// The same, a day at a time, so the first day can be shown before the rest is worked out.
+export function planner(ctx) {
+  const items = ctx.items.map(i => ({ ...i })), log = [...(ctx.log || [])];
+  let last = null, begun = false; const coats = [];                                                                              // which jacket on which day
+  return d => {
+    const c = { ...ctx, items, log, time: d.time || usualTime(d.occ), date: d.date, weather: d.weather, event: d.event, ironOk: begun }; begun = true;
     let pick = null, options = [];
     if (d.fixed) {
       const by = id => items.find(i => i.id === id), f = Object.fromEntries(Object.entries(d.fixed).filter(([, v]) => v).map(([k, v]) => [k, by(v)]));
@@ -697,7 +699,6 @@ export function planDays(days, ctx) {
     options = variety(all, 10);
     if (pick) options = [pick, ...options.filter(o => o.key !== pick.key)].slice(0, 10);
     else pick = options[0] || null;
-    out.push({ ...d, pick, options });
     if (pick) {
       last = pick.p; coats.push([pick.p.outer, pick.p.mid].filter(Boolean).map(garment));
       log.push({ date: d.date, occ: d.occ, ids: idsOf(pick.p) });
@@ -706,8 +707,8 @@ export function planDays(days, ctx) {
         for (const x of items) if (garment(x) === garment(i)) { x.last = d.date; if (limit) { x.worn = worn; if (worn >= limit) x.status = 'wash'; } }
       }
     }
-  }
-  return out;
+    return { ...d, pick, options };
+  };
 }
 
 // ---------- packing for a trip: few things, many outfits ----------
@@ -762,7 +763,7 @@ const COLD = { day: 9, eve: 7, max: 14, min: 4, rain: 10 };
 export function newOutfits(item, ctx) {
   const mine = { ...item, status: 'clean' }, seen = new Set(), with_ = { ...ctx, items: [...ctx.items.filter(i => i.id !== item.id), mine], anchor: item.id, any: true, weather: null, event: null, layers: false };
   const mates = { Tops: new Set(), Bottoms: new Set(), Shoes: new Set(), Layers: new Set(), Eastern: new Set() }, by = {};
-  for (const occ of ['o', 's', 'c', 'd', 'm', 'p', 'e', 'w', 'g', 'h', 'k']) for (const o of build(occ, with_)) if (o.score >= GOOD) {
+  for (const occ of ['o', 's', 'c', 'd', 'm', 'p', 'e', 'w', 'g', 'h', 'k']) for (const o of build(occ, with_)) if (o.score >= (['g', 'h', 'k'].includes(occ) ? .74 : GOOD)) {
     seen.add(o.core); by[occ] = Math.max(by[occ] || 0, o.score);
     for (const i of partsOf(o.p)) if (i.id !== item.id) mates[groupOf(i)]?.add(i.id);
   }
