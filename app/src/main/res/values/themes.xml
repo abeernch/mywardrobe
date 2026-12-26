@@ -1,0 +1,14 @@
+<resources>
+    <color name="wall">#AFB6AB</color>
+    <color name="ink">#28332E</color>
+    <color name="deep">#41564F</color>
+    <style name="Theme.Wardrobe" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/wall</item>
+        <item name="android:colorAccent">@color/deep</item>
+        <item name="android:colorPrimary">@color/deep</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
