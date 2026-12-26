@@ -545,7 +545,7 @@ export function planDays(days, ctx) {
     }
     const all = build(d.occ, c).map(o => {
       let v = o.score;
-      if (last) { if (o.p.bottom && o.p.bottom.id === last.bottom?.id) v -= .1; if (o.p.outer) { const back = [...coats].reverse().findIndex(c => c === garment(o.p.outer)); if (back >= 0) v -= [.10, .06, .04, .03][back] || .02; } if (o.p.shoes && o.p.shoes.id === last.shoes?.id) v -= o.p.shoes.leather ? .1 : .05; }
+      if (last) { if (o.p.bottom && o.p.bottom.id === last.bottom?.id) v -= .1; for (const l of [o.p.outer, o.p.mid]) if (l) { const back = [...coats].reverse().findIndex(c => c.includes(garment(l))); if (back >= 0) v -= [.10, .06, .04, .03][back] || .02; } if (o.p.shoes && o.p.shoes.id === last.shoes?.id) v -= o.p.shoes.leather ? .1 : .05; }
       return { ...o, score: v };
     }).sort((a, b) => b.score - a.score);
     options = variety(all, 10);
@@ -553,7 +553,7 @@ export function planDays(days, ctx) {
     else pick = options[0] || null;
     out.push({ ...d, pick, options });
     if (pick) {
-      last = pick.p; coats.push(pick.p.outer ? garment(pick.p.outer) : null);
+      last = pick.p; coats.push([pick.p.outer, pick.p.mid].filter(Boolean).map(garment));
       log.push({ date: d.date, occ: d.occ, ids: idsOf(pick.p) });
       for (const i of partsOf(pick.p)) {
         const limit = washLimit(i, d.weather?.max ?? 20), worn = (i.worn || 0) + 1;

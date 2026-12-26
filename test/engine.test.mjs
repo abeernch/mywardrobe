@@ -76,6 +76,8 @@ test('the two sides of the reversible jacket are one garment', () => {
 test('jackets take turns through a cold week, and a trip needs only a couple', () => {
   const plan = E.planDays([...'cooooocc'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()), coats = plan.map(d => d.pick.p.outer && E.garment(d.pick.p.outer));
   coats.slice(1).forEach((c, k) => assert.ok(!c || c !== coats[k], 'same jacket two days running: ' + c)); assert.ok(new Set(coats.filter(Boolean)).size >= 4, coats.join());
+  const week = E.planDays([...'cooooocc'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: { day: 16, eve: 11, min: 4, max: 19, rain: 5 } })), ctx()), knits = week.map(d => d.pick.p.mid?.id);
+  assert.ok(knits.filter(x => x === 'k01').length <= 2, 'the sweater comes up too often: ' + knits.join());
   const trip = E.packTrip([...'tccdct'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()); assert.ok(trip.items.filter(i => E.slotOf(i) === 'outer').length <= 3, trip.items.map(i => i.name).join());
 });
 test('the suits lead for a Walima and stay out of the office', () => {
