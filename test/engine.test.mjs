@@ -71,6 +71,11 @@ test('the two sides of the reversible jacket are one garment', () => {
   const [a, b] = ['j12', 'j13'].map(id => seeds.find(i => i.id === id)); assert.equal(E.garment(a), E.garment(b)); assert.equal(a.side, b.id);
   const r = E.packTrip([...'cccc'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()); assert.ok(r.items.filter(i => ['j12', 'j13'].includes(i.id)).length < 2);
 });
+test('jackets take turns through a cold week, and a trip needs only a couple', () => {
+  const plan = E.planDays([...'cooooocc'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()), coats = plan.map(d => d.pick.p.outer && E.garment(d.pick.p.outer));
+  coats.slice(1).forEach((c, k) => assert.ok(!c || c !== coats[k], 'same jacket two days running: ' + c)); assert.ok(new Set(coats.filter(Boolean)).size >= 4, coats.join());
+  const trip = E.packTrip([...'tccdct'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()); assert.ok(trip.items.filter(i => E.slotOf(i) === 'outer').length <= 3, trip.items.map(i => i.name).join());
+});
 test('no jacket takes over the list', () => {
   const o = E.dayOptions('o', ctx({ weather: SKY.cold })), n = {}; for (const { p } of o) if (p.outer) n[E.garment(p.outer)] = (n[E.garment(p.outer)] || 0) + 1;
   assert.ok(Math.max(...Object.values(n)) <= 3 && Object.keys(n).length >= 4);

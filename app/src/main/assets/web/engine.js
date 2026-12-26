@@ -528,7 +528,7 @@ export function extrasFor(o, items, w) {
 // days: [{ date, occ, event, weather, fixed }]. Each day uses up clean clothes, so later days only get what is left.
 export function planDays(days, ctx) {
   const items = ctx.items.map(i => ({ ...i })), log = [...(ctx.log || [])], out = [];
-  let last = null;
+  let last = null; const coats = [];                                                                              // which jacket on which day
   for (const d of days) {
     const c = { ...ctx, items, log, date: d.date, weather: d.weather, event: d.event, ironOk: d !== days[0] };
     let pick = null, options = [];
@@ -538,7 +538,7 @@ export function planDays(days, ctx) {
     }
     const all = build(d.occ, c).map(o => {
       let v = o.score;
-      if (last) { if (o.p.bottom && o.p.bottom.id === last.bottom?.id) v -= .1; if (o.p.outer && o.p.outer.id === last.outer?.id) v -= .02; if (o.p.shoes && o.p.shoes.id === last.shoes?.id) v -= o.p.shoes.leather ? .1 : .05; }
+      if (last) { if (o.p.bottom && o.p.bottom.id === last.bottom?.id) v -= .1; if (o.p.outer) { const back = [...coats].reverse().findIndex(c => c === garment(o.p.outer)); if (back >= 0) v -= [.10, .06, .04, .03][back] || .02; } if (o.p.shoes && o.p.shoes.id === last.shoes?.id) v -= o.p.shoes.leather ? .1 : .05; }
       return { ...o, score: v };
     }).sort((a, b) => b.score - a.score);
     options = variety(all, 10);
@@ -546,7 +546,7 @@ export function planDays(days, ctx) {
     else pick = options[0] || null;
     out.push({ ...d, pick, options });
     if (pick) {
-      last = pick.p;
+      last = pick.p; coats.push(pick.p.outer ? garment(pick.p.outer) : null);
       log.push({ date: d.date, occ: d.occ, ids: idsOf(pick.p) });
       for (const i of partsOf(pick.p)) {
         const limit = washLimit(i, d.weather?.max ?? 20), worn = (i.worn || 0) + 1;
@@ -566,7 +566,7 @@ export function packTrip(days, ctx) {
     let best = null;
     for (const o of all.slice(0, 1500)) {
       let v = o.score;
-      for (const [slot, i] of Object.entries(o.p)) if (i && !chosen.has(i.id) && !chosen.has(i.side)) v -= slot === 'outer' && feelsFor(d.weather, d.occ) < 19 ? 0 : weight[slot] || 0;
+      for (const [slot, i] of Object.entries(o.p)) if (i && !chosen.has(i.id) && !chosen.has(i.side)) v -= slot === 'outer' && feelsFor(d.weather, d.occ) < 19 ? .045 : weight[slot] || 0;
       if (!best || v > best.v) best = { ...o, v };
     }
     out.push({ ...d, pick: best });

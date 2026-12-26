@@ -53,6 +53,7 @@ try {
   check(await js(`!document.querySelector('.menu')`), 'the back button closes the menu');
   await tap('Show another'); await shot('03_another');
   await tap('Wear this'); await shot('04_worn'); await has('You are wearing this today', 'Today');
+  check(await js(`(() => { const s = app.state(), l = s.log[s.log.length - 1]; return Object.values(l.ids).filter(Boolean).every(id => { const i = app.items().find(x => x.id === id); return i.wears === 1 && i.last === l.date && i.worn <= 1; }); })()`), 'one wear counts once');
 
   for (const tab of ['Tops', 'Bottoms', 'Layers', 'Shoes', 'Eastern']) { await tap('Wardrobe', 'nav'); await tap(tab, '.tabs'); await shot('05_' + tab.toLowerCase()); check(await broken() === 0, `pictures under ${tab} load`); }
   await tap('Shoes', '.tabs'); await tap('Brown lace-up boots'); await tap('Turn it'); await shot('06_boots');

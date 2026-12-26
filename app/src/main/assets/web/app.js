@@ -78,7 +78,7 @@ function prepareDays() {                                    // pictures for the 
 // ---------- things that happen ----------
 function wear(o, date = today(), event) {
   const warm = weatherOn(date).max, ids = E.idsOf(o.p), full = [], edits = { ...S.edits };
-  const all = [...E.partsOf(o.p), ...E.extrasFor(o, owned(), weatherOn(date)).filter(i => i.kind === 'cap')];
+  const all = [...E.partsOf(o.p), ...E.extrasFor(o, owned(), weatherOn(date)).filter(i => i.kind === 'cap')].map(i => find(i.id) || i);      // the piece as it is now, not as the week's plan left it
   for (const i of all) {
     const limit = E.washLimit(i, warm), worn = i.worn + 1, done = limit && worn >= limit;
     if (done) full.push(said(i));
@@ -499,7 +499,7 @@ function Settings() {
     <p class="tiny g2">Forecasts come from Open-Meteo.com. Only the city is sent, nothing about you or your clothes.</p>
     <h2 class="g4 b2">Backup</h2>
     <button class="btn wide" onClick=${async () => { N.save(S); const m = await N.exportBackup(); m && say(m); }}>Save a backup</button>
-    <button class="btn wide g2" onClick=${async () => { const m = await N.importBackup(); if (m === 'ok') { S = { ...FRESH(), ...N.load() }; cache = {}; root('today'); say('Your wardrobe is back.'); prepareDays(); } else m && say(m); }}>Bring back a backup</button>
+    <button class="btn wide g2" onClick=${async () => { const m = await N.importBackup(); if (m === 'ok') { S = mended({ ...FRESH(), ...N.load() }); cache = {}; root('today'); say('Your wardrobe is back.'); prepareDays(); } else m && say(m); }}>Bring back a backup</button>
     <p class="tiny g2">The backup is one file with your log, settings and added photos. Keep it in Drive or send it to yourself.</p>
     <p class="tiny g4">My Wardrobe ${N.version()}</p>
   </main>`;
@@ -530,7 +530,13 @@ window.app = { state: () => S, set: s => { S = { ...FRESH(), ...s }; cache = {};
 
 const [list, sizes] = await Promise.all(['wardrobe.json', 'pics.json'].map(f => fetch(f).then(r => r.json())));
 seeds = list; useSizes(sizes);
-S = { ...FRESH(), ...(N.load() || {}) };
+// Versions 1 to 6 could count a planned wear as a real one. The log was always right, so the counts are set from it once.
+const mended = s => s.v >= 2 ? s : { ...s, v: 2, edits: Object.fromEntries(Object.entries(s.edits || {}).map(([id, e]) => {
+  if (!('wears' in e)) return [id, e];
+  const days = (s.log || []).filter(l => Object.values(l.ids).includes(id)).map(l => l.date);
+  return [id, { ...e, wears: days.length, last: days.pop() || null, worn: Math.min(e.worn || 0, days.length + 1) }];
+})) };
+S = mended({ ...FRESH(), v: 2, ...(N.load() || {}) });
 if (!N.load()) N.save(S);
 draw(); if (N.startAt()) window.openAt(N.startAt());
 sky(); prepareDays();
