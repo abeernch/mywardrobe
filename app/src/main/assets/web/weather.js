@@ -20,6 +20,7 @@ export function read(j) {
       day: mean(noon) * .75 + (mean(early) ?? mean(noon)) * .25, eve: mean(late) ?? mean(noon), min: j.daily.temperature_2m_min[k], max: j.daily.temperature_2m_max[k],
       rain: Math.max(0, ...at(8, 21, 'precipitation_probability')), text: words(codes[Math.floor(codes.length * .6)] ?? 0)
     };
+    if (days[date].rain >= 50 && !/rain|showers|storms|drizzle|snow/.test(days[date].text)) days[date].text = 'rain likely';
   });
   return { at: Date.now(), today: iso(new Date()), days };
 }

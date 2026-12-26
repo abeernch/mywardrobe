@@ -186,7 +186,7 @@ function weatherScore(p, occ, w) {
   let v = 1 - (gap > 0 ? gap / .45 : -gap / .75);
   if (occ === 'g') v = .8;
   if (w.rain >= 50) {
-    if (p.outer?.rain) v = Math.min(v, .9) + .1 * p.outer.rain;
+    if (p.outer?.rain) v = Math.min(v, .85) + (p.outer.rain > 1 ? .35 : .1);
     if (p.bottom && p.bottom.lab[0] > 68) v -= .3;
     if (['runner', 'casualshoe', 'slipon', 'sneaker'].includes(p.shoes?.kind)) v -= .12;
   } else if (p.outer?.rain > 1) v -= .06;
@@ -416,7 +416,7 @@ export function why(o, w) {
     const f = Math.round(feelsFor(w, occ)), short = targetWarmth(f) - warmthOf(p), l = p.outer || p.mid;
     if (occ !== 'g' && occ !== 'h' && short > .14) bits.push(l ? `It feels like ${f}°, so wear something warm under the ${kindOf(l).label.toLowerCase().replace('casual ', '')}.` : ['m', 'w', 'e', 'f', 'd'].includes(occ) ? `It feels like ${f}°, so wear a jacket on the way.` : `It feels like ${f}°, so take a jacket.`);
     else if (l && f < 22 && !p.full) bits.push(`The ${kindOf(l).label.toLowerCase().replace('casual ', '')} is enough for ${f}°.`);
-    if (w.rain >= 50 && p.outer?.rain) bits.push('It also keeps the rain off.');
+    if (w.rain >= 50 && p.outer?.rain) bits.push(`The ${kindOf(p.outer).label.toLowerCase().replace('casual ', '')} keeps the rain off.`);
   }
   return bits.join(' ');
 }
@@ -466,7 +466,7 @@ export function planDays(days, ctx) {
     }
     const all = build(d.occ, c).map(o => {
       let v = o.score;
-      if (last) { if (o.p.bottom && o.p.bottom.id === last.bottom?.id) v -= .1; if (o.p.shoes && o.p.shoes.id === last.shoes?.id) v -= o.p.shoes.leather ? .1 : .05; }
+      if (last) { if (o.p.bottom && o.p.bottom.id === last.bottom?.id) v -= .1; if (o.p.outer && o.p.outer.id === last.outer?.id) v -= .02; if (o.p.shoes && o.p.shoes.id === last.shoes?.id) v -= o.p.shoes.leather ? .1 : .05; }
       return { ...o, score: v };
     }).sort((a, b) => b.score - a.score);
     options = variety(all, 10);

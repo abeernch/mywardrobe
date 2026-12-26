@@ -67,11 +67,11 @@ try {
   await tap('Laundry', 'nav'); await shot('10_laundry');
 
   await tap('Plan', 'nav'); await shot('11_plan');
-  await js(`document.querySelectorAll('.day')[2].click()`); await sleep(800); await tap('Keep this one'); await shot('12_kept');
+  await js(`document.querySelectorAll('.day')[2].click()`); await sleep(800); await sleep(1500); await tap('Keep this one'); await shot('12_kept'); await has('Let it change', 'A kept day');
   await tap('Plan', 'nav'); await tap('Settings'); await tap('Reminder the night before'); await tap('9 in the evening'); await shot('13_settings');
   check(await js('app.state().reminder.on'), 'the reminder switches on');
   check(/mywardrobe/.test(sh('dumpsys alarm | grep mywardrobe | head -3')), 'the phone has the alarm set');
-  await tap('Plan', 'nav'); await tap('Pack for a trip'); await js(`(() => { const i = document.querySelector('.field input'); i.value = 'Lahore'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await tap('Choose what to pack'); await sleep(6000); await shot('14_packing');
+  await tap('Plan', 'nav'); await tap('Pack for a trip'); await js(`(() => { const i = document.querySelector('.field input'); i.value = 'Lahore'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`); await tap('Choose what to pack'); await sleep(6000); await shot('14_packing'); await has('Packing for Lahore', 'The trip');
   await tap('Plan', 'nav'); await tap('What you wore'); await shot('15_calendar');
   await tap('Wardrobe', 'nav'); await tap('What is missing'); await sleep(9000); await shot('16_missing'); await has('Goes with', 'What is missing');
 

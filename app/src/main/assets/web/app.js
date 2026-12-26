@@ -131,10 +131,10 @@ const occTitle = (occ, ev) => occ === 'w' && ev?.event ? `${ev.event}, ${ev.role
 const skyLine = w => `${Math.round(w.day)}°${w.usual ? ', ' : ' and '}${w.text}`;
 
 // Which event, your place in it, and who will see you.
-const EventPart = ({ date, ev }) => { const set = p => change(setDate(date, { occ: 'w', event: { ...(ev || {}), ...p }, fixed: null })); return html`<div>
+const EventPart = ({ date, ev }) => { const set = p => change(setDate(date, { occ: 'w', event: { ...(S.dates[date]?.event || {}), ...p }, fixed: null })); return html`<div>
   <${Field} id="ev" label="Event" value=${ev?.event} list=${E.EVENTS.map(e => [e, e])} pick=${event => set({ event })} />
   <${Field} id="role" label="You are" value=${ev?.role || 'guest'} list=${[['guest', 'A guest'], ['family', 'Close family']]} pick=${role => set({ role })} />
-  <${Typed} label="Who will be there" hint="A family or group" value=${ev?.group} set=${group => change(setDate(date, { occ: 'w', event: { ...(ev || {}), group } }), true)} />
+  <${Typed} label="Who will be there" hint="A family or group" value=${ev?.group} set=${group => change(setDate(date, { occ: 'w', event: { ...(S.dates[date]?.event || {}), group } }), true)} />
 </div>`; };
 const occList = (d, ev) => Object.keys(OCCASIONS).map(k => { const n = optionsFor(d, k, k === 'w' ? ev : null).length; return [k, OCCASIONS[k].name, n ? `${n} ${n === 1 ? 'outfit' : 'outfits'}` : 'Nothing yet']; });
 const nothing = (occ, ev) => { const m = E.missingFor(occ, items(), ev); return m ? `You need ${m} for this.` : 'Mark something as back from the wash to see outfits here.'; };
@@ -190,7 +190,7 @@ function Wardrobe() {
     <div class="apart"><h1>Wardrobe</h1><button class="link" onClick=${() => open('add', { mode: 'own' })}>Add clothes</button></div>
     <div class="links small"><button class="link small" onClick=${() => open('add', { mode: 'shop' })}>Check a shop find</button><button class="link small" onClick=${() => open('missing')}>What is missing</button></div>
     <div class="tabs">${E.GROUPS.map(g => html`<button key=${g} aria-pressed=${String(g === tab)} onClick=${() => { show({ tab: g }); }}>${g}</button>`)}</div>
-    ${list.length ? html`<div class="shelf g2" key=${tab}>${list.map(i => html`<button key=${i.id} onClick=${() => open('item', { id: i.id })}>
+    ${list.length ? html`<div class=${'shelf g2' + (tab === 'Shoes' ? ' flat' : '')} key=${tab}>${list.map(i => html`<button key=${i.id} onClick=${() => open('item', { id: i.id })}>
       <span class=${'pic' + (i.status === 'clean' && i.fit !== 'tight' ? '' : ' away')}>${Img(i, true)}</span><span class="strong">${i.name}</span><span class="tiny">${note(i)}</span></button>`)}</div>`
     : html`<p class="quiet g3">${tab === 'Eastern' ? 'No shalwar kameez or waistcoats here yet. Add a photo and they join the outfits for Fridays, Eid and weddings.' : tab === 'Extras' ? 'Belts, watches, caps and sunglasses go here. Add a photo and they finish the outfits.' : 'Nothing here yet.'}</p>`}
   </main>`;
@@ -332,7 +332,7 @@ const Details = ({ f, set, full }) => { const k = KINDS[f.kind]; return html`<di
 
 function Add() {
   const shop = ui.mode === 'shop', f = ui.form;
-  if (ui.step === 'work') return html`<main class="fixed" key="work"><${Back} /><div class="stage"><img class="breathe" src=${ui.shot} alt="" style="max-width:78%;max-height:88%;border-radius:20px;object-fit:contain" /></div><h1 class="of">Cutting it out</h1><p class="quiet g1" style="margin-bottom:34px">This takes a few seconds. The photo stays on your phone.</p></main>`;
+  if (ui.step === 'work') return html`<main class="fixed" key="work"><${Back} /><div class="stage"><img class="breathe" src=${ui.shot} alt="" style="max-width:78%;max-height:88%;border-radius:20px;object-fit:contain" /></div><h1 class="of">Cutting it out</h1><p class="quiet g1" style="margin-bottom:34px">This can take a little while. The photo stays on your phone.</p></main>`;
   if (ui.step === 'look' && f) return html`<main class="scroll" key="look"><${Back} />
     <div class="hero" style="height:280px">${ui.rub ? html`<canvas key=${ui.preview} ref=${canvasOf} style="max-width:100%;max-height:100%;touch-action:none" onPointerDown=${rub} onPointerMove=${rub}></canvas>` : html`<img key=${ui.preview} src=${ui.preview} alt="" style="animation-duration:500ms" />`}</div>
     ${ui.rub ? html`<p class="quiet small" style="text-align:center">Rub out anything that is not part of it.</p>` : null}
@@ -415,7 +415,7 @@ async function pack() {
   change({ trip: { ...t, place: t.where && (place?.name || t.where), days: r.days.map(d => ({ date: d.date, occ: d.occ, ids: d.pick && E.idsOf(d.pick.p), day: Math.round(d.weather.day), rain: d.weather.rain, usual: !!d.weather.usual })), items: r.items.map(i => i.id), packed: {} } }); top();
 }
 function Trip() {
-  const t = S.trip || { where: '', from: E.addDays(today(), 1), nights: 3, mostly: 'c', occ: {} }, set = (p, quietly) => change({ trip: { ...t, ...p } }, quietly);
+  const t = S.trip || { where: '', from: E.addDays(today(), 1), nights: 3, mostly: 'c', occ: {} }, set = (p, quietly) => change(s => ({ trip: { ...t, ...(s.trip || {}), ...p } }), quietly);
   if (t.days) {
     const things = t.items.map(find).filter(Boolean), left = things.filter(i => !t.packed[i.id]).length, order = ['Tops', 'Eastern', 'Layers', 'Bottoms', 'Shoes'];
     return html`<main class="scroll" key="packed"><${Back} />
@@ -434,12 +434,12 @@ function Trip() {
     <${Step} label="Nights away" value=${t.nights} max=${14} set=${nights => set({ nights })} />
     <${Field} id="mostly" label="Mostly for" value=${t.mostly} list=${kinds} pick=${mostly => set({ mostly, occ: {} })} />
     ${Array.from({ length: Math.max(0, t.nights - 1) }, (_, k) => k + 1).map(k => html`<${Field} key=${k} id=${'d' + k} label=${`${weekday(E.addDays(t.from, k))} ${E.parse(E.addDays(t.from, k)).getDate()}`} value=${t.occ[k] || t.mostly} list=${kinds} pick=${o => set({ occ: { ...t.occ, [k]: o } })} />`)}
-    <button class="btn main wide g3" disabled=${ui.busy} onClick=${() => { change({ trip: t }, true); pack(); }}>${ui.busy ? 'Choosing' : 'Choose what to pack'}</button></main>`;
+    <button class="btn main wide g3" disabled=${ui.busy} onClick=${() => { change(s => ({ trip: s.trip || t }), true); pack(); }}>${ui.busy ? 'Choosing' : 'Choose what to pack'}</button></main>`;
 }
 
 function WornScreen() {
   const now = E.parse(ui.month || today()), first = new Date(now.getFullYear(), now.getMonth(), 1, 12), n = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
-  const move = k => show({ month: E.iso(new Date(now.getFullYear(), now.getMonth() + k, 1, 12)), pickDay: null }), all = owned().filter(i => E.slotOf(i) !== 'extra'), used = all.filter(i => i.wears), most = [...used].sort((a, b) => b.wears - a.wears).slice(0, 3);
+  const move = k => show({ month: E.iso(new Date(now.getFullYear(), now.getMonth() + k, 1, 12)), pickDay: null }), all = owned().filter(i => E.slotOf(i) !== 'extra'), used = all.filter(i => i.wears), most = used.filter(i => i.wears > 1).sort((a, b) => b.wears - a.wears).slice(0, 3);
   const entries = ui.pickDay ? wornOn(ui.pickDay) : [];
   return html`<main class="scroll" key="wornlist"><${Back} />
     <h1>What you wore</h1>
@@ -449,7 +449,7 @@ function WornScreen() {
       return o ? html`<button key=${d} aria-label=${long(d)} onClick=${() => show({ pickDay: ui.pickDay === d ? null : d })}>${k + 1}<${Card} o=${o} /></button>` : html`<span key=${d}>${k + 1}<span class="none" style="display:block"></span></span>`; })}</div>
     ${entries.map(l => { const o = saved(l.ids, l.occ); return o && html`<div class="day g2" key=${l.date + l.occ}><${Card} o=${o} /><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${long(l.date)}</span><span style="display:block">${l.event || OCCASIONS[l.occ].name}${l.group ? ', ' + l.group : ''}</span><span class="tiny" style="display:block">${E.outfitName(o.p)}</span><button class="link small" onClick=${() => { unwear(l); show({ pickDay: null }); }}>Remove this</button></span></div>`; })}
     <p class="quiet g3">${used.length ? `You have worn ${used.length} of your ${all.length} pieces since ${short(S.since)}.` : 'Tap Wear this on an outfit and it shows up here.'}</p>
-    ${most.length && used.length > 3 ? html`<h2 class="g4">Worn most</h2>${most.map(i => html`<button class="line" key=${i.id} onClick=${() => open('item', { id: i.id })}><span class="pic">${Img(i, true)}</span><span><span class="strong" style="display:block">${i.name}</span><span class="tiny">${i.wears} times</span></span></button>`)}` : null}
+    ${most.length ? html`<h2 class="g4">Worn most</h2>${most.map(i => html`<button class="line" key=${i.id} onClick=${() => open('item', { id: i.id })}><span class="pic">${Img(i, true)}</span><span><span class="strong" style="display:block">${i.name}</span><span class="tiny">${i.wears === 2 ? 'Twice' : i.wears + ' times'}</span></span></button>`)}` : null}
   </main>`;
 }
 
