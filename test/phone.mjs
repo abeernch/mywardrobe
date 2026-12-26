@@ -64,6 +64,8 @@ try {
   await tap('Wardrobe', 'nav'); await tap('Tops', '.tabs'); await tap('Pink tipped polo'); await tap('Change status'); await tap('Lent out'); await sleep(500);
   await js(`document.querySelector('.field input').focus()`); sh('input text Hamza'); await sleep(500); await shot('09_lent'); await tap('Save');
   await has('With Hamza', 'The polo');
+  await tap('Outfits', 'nav'); await sleep(14000); await shot('09_outfits'); await has('Smart casual', 'Categories'); await tap('Walima'); await sleep(1500); await shot('09_walima'); await has('blazer', 'The Walima outfits');
+  await tap('Wardrobe', 'nav'); await tap('Layers', '.tabs'); await tap('Maroon reversible jacket'); await tap('Turn it inside out'); await shot('09_reversible'); await has('Navy reversible jacket', 'The other side of the jacket');
   await tap('Laundry', 'nav'); await shot('10_laundry');
 
   await tap('Plan', 'nav'); await shot('11_plan');

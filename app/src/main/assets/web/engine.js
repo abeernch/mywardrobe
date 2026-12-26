@@ -83,18 +83,37 @@ const lowerColumn = i => {
 
 export const OCCASIONS = {
   o: { name: 'Office', low: 3, mid: 5.1, high: 8.2 },
+  s: { name: 'Smart casual', low: 4.2, mid: 5.5, high: 7.4 },
   c: { name: 'Casual day out', low: 2, mid: 3.9, high: 5.8 },
-  d: { name: 'Dinner out', low: 4, mid: 5.3, high: 7.6, evening: 1 },
-  m: { name: 'Formal meeting', low: 5.4, mid: 6.8, high: 9 },
-  p: { name: 'Friday prayers', low: 3.6, mid: 5.2, high: 8 },
-  e: { name: 'Eid', low: 4.6, mid: 6, high: 9 },
+  d: { name: 'Dinner out', low: 4, mid: 5.6, high: 7.6, evening: 1 },
+  y: { name: 'Party or get-together', low: 3.8, mid: 5.2, high: 7.4, evening: 1 },
+  v: { name: 'Family visit', low: 3.6, mid: 4.9, high: 7.2 },
+  m: { name: 'Formal', low: 5.4, mid: 6.9, high: 9 },
   w: { name: 'Wedding', low: 5.2, mid: 7, high: 10, evening: 1 },
+  e: { name: 'Eid', low: 4.6, mid: 6, high: 9 },
+  p: { name: 'Friday prayers', low: 3.6, mid: 5.2, high: 8 },
   f: { name: 'Condolence visit', low: 4, mid: 5.4, high: 8 },
   t: { name: 'Travelling', low: 2, mid: 3.7, high: 5.8 },
+  k: { name: 'Outdoors or a hike', low: 1.8, mid: 3.1, high: 5 },
   g: { name: 'Gym or a run', low: 1, mid: 1.9, high: 3.2 },
   h: { name: 'At home', low: 1.5, mid: 2.9, high: 5 }
 };
 export const EVENTS = ['Mehndi', 'Nikah', 'Barat', 'Walima'];
+// Every category the Outfits screen shows, in its groups. A wedding is four categories, one for each event.
+export const CATEGORIES = [
+  ['Every day', ['o', 's', 'c', 'v', 't', 'h']],
+  ['Evenings out', ['d', 'y']],
+  ['Formal and weddings', ['m', 'w:Mehndi', 'w:Nikah', 'w:Barat', 'w:Walima']],
+  ['Faith and family', ['p', 'e', 'f']],
+  ['Active', ['k', 'g']]
+];
+export const category = key => { const [occ, event] = key.split(':'); return { key, occ, event: event ? { event } : null, name: event || OCCASIONS[occ].name }; };
+export const TELLS = {
+  o: 'Neat, comfortable, and anything but shorts.', s: 'A shirt or polo with good trousers, and often a blazer.', c: 'Jeans or chinos with whatever feels easy.', v: 'Tidy and relaxed, nothing loud.', t: 'Soft trousers and shoes that are easy to take off.', h: 'The most comfortable things you own.',
+  d: 'A step up from the office, a little darker.', y: 'Dinner clothes with some colour in them.', m: 'For interviews, ceremonies and big meetings. A plain shirt, dress trousers and leather shoes.',
+  'w:Mehndi': 'The most colourful and relaxed of the four.', 'w:Nikah': 'Lighter colours, neat and modest.', 'w:Barat': 'The dressiest evening. Dark and formal.', 'w:Walima': 'Formal, in darker or cooler colours.',
+  p: 'Clean, modest and loose enough to pray in.', e: 'Your best shirt and trousers until there is a shalwar kameez.', f: 'Plain and quiet colours only.', k: 'Things that can get dusty, with room to move.', g: 'A T-shirt, joggers or shorts, and running shoes.'
+};
 export const STATUS = { clean: 'Clean', wash: 'In the wash', iron: 'Needs ironing', tailor: 'At the tailor', lent: 'Lent out', stored: 'Stored for the season', gone: 'Given away' };
 export const FITS = { snug: 'Snug', right: 'Right', loose: 'Loose', tight: 'Too tight to wear' };
 
@@ -189,17 +208,36 @@ function weatherScore(p, occ, w) {
     if (p.outer?.rain) v = Math.min(v, .85) + (p.outer.rain > 1 ? .35 : .1);
     if (p.bottom && p.bottom.lab[0] > 68) v -= .3;
     if (['runner', 'casualshoe', 'slipon', 'sneaker'].includes(p.shoes?.kind)) v -= .12;
-  } else if (p.outer?.rain > 1) v -= .06;
+  } else if (p.outer?.rain > 1) v -= .2;
   if (feels >= 32 && p.top && p.top.lab[0] < 22) v -= .15;
   if (p.outer?.kind === 'jacket' && occ === 'o' && w.rain < 50 && feels >= 13) v -= .3;
   return clamp(v, 0, 1.2);
 }
 
 // ---------- firm rules ----------
+const plainish = i => i.pattern === 'plain' || i.bold < 1;
+// Jackets, blazers and waistcoats: where they belong and in what weather.
+function layerFits(outer, occ, w) {
+  const feels = feelsFor(w, occ), k = outer.kind;
+  if (k === 'blazer') {
+    if (['g', 'h', 'k', 't'].includes(occ)) return false;
+    if (w && ((outer.linen && feels < 15) || (outer.warm >= .4 && feels > 22) || (outer.warm >= .3 && feels > 28))) return false;
+  }
+  if (k === 'waistcoat' && (['g', 'h', 'k', 't', 'o', 'c', 's', 'v', 'm', 'p'].includes(occ))) return false;
+  if (k === 'jacket') {                                       // casual jackets stay off smart outfits: worn on the way only
+    if (['m', 'w', 'e', 'f', 'h'].includes(occ)) return false;
+    if (outer.dress < ({ d: 4.7, s: 4.2, y: 3.8, v: 3.4, p: 3.4, o: 3 })[occ]) return false;
+    if (outer.sport ? !['g', 'k', 'c', 't'].includes(occ) : occ === 'g') return false;
+    if (w && !(w.rain >= 50 && outer.rain) && ((outer.warm >= .5 && feels > 15) || (outer.warm >= .4 && feels > 19) || (outer.warm >= .3 && feels > 23))) return false;
+  }
+  return true;
+}
 const MUTED = ['white', 'cream', 'beige', 'brown', 'lightgrey', 'grey', 'charcoal', 'black', 'navy', 'lightblue', 'midblue', 'olive'];
 const quiet = i => !i || (MUTED.includes(i.colour) && i.bold < 2 && i.pattern !== 'graphic' && i.pattern !== 'stripe');
 function allowed(p, occ, w, ev) {
-  const { top, bottom, mid, outer, shoes, full } = p, all = [top, mid, outer, bottom, full, shoes].filter(Boolean);
+  const { top, bottom, mid, outer, shoes, full } = p;
+  if (outer && !(full && outer.kind === 'waistcoat') && !layerFits(outer, occ, w)) return false;
+  const all = [top, mid, outer, bottom, full, shoes].filter(Boolean);
   const feels = feelsFor(w, occ);
   if (all.some(i => i.fit === 'tight')) return false;
   if (w) {
@@ -210,8 +248,8 @@ function allowed(p, occ, w, ev) {
     if (outer?.rain > 1 && w.rain < 30 && feels > 21) return false;
   }
   if (full) {
-    if (['g', 'h', 't'].includes(occ) && full.kind !== 'kameez') return false;
-    if (occ === 'g' || (occ === 'm' && !outer && full.kind === 'kameez')) return false;
+    if (['g', 'h', 't', 'k'].includes(occ) && full.kind !== 'kameez') return false;
+    if (occ === 'g' || occ === 'k' || (occ === 'm' && !outer && full.kind === 'kameez')) return false;
     if (full.kind === 'sherwani' && (occ !== 'w' || ev?.role !== 'family')) return false;
     if (outer && !['waistcoat', 'shawl', 'coat', 'blazer'].includes(outer.kind)) return false;
     if (mid || (shoes && !['chappal', 'khussa', 'loafer', 'derby', 'oxford', 'sandal', 'boot'].includes(shoes.kind))) return false;
@@ -221,16 +259,23 @@ function allowed(p, occ, w, ev) {
   }
   if (bottom.kind === 'suit' && (outer || mid || top.kind !== 'shirt' || top.dress < 5 || !['m', 'w', 'd', 'e'].includes(occ))) return false;
   if (outer?.kind === 'shawl') return false;
-  if (outer?.kind === 'waistcoat' && (top.kind !== 'shirt' || bottom.dress < 6)) return false;
-  if (outer?.kind === 'blazer' && (mid?.kind === 'hoodie' || top.pattern === 'graphic' || bottom.dress < 4)) return false;
+  if (outer?.kind === 'waistcoat' && (top.kind !== 'shirt' || !top.long || top.bold > 1 || bottom.dress < 6)) return false;
+  if (outer?.kind === 'blazer' && (mid?.kind === 'hoodie' || top.pattern === 'graphic' || (top.kind === 'shirt' && !top.long) || bottom.dress < 3.9 || ['runner', 'sandal'].includes(shoes?.kind) || !(plainish(outer) || plainish(top)))) return false;
+  if (outer?.kind === 'blazer' && bottom.kind !== 'jeans' && (outer.colour === bottom.colour || dE(outer.lab, bottom.lab) < 13)) return false;                    // too close to tell apart, it looks like a suit that does not match
+  if (outer?.sport && (mid || !['tee', 'polo', 'active'].includes(top.kind) || !['jeans', 'cargo', 'jogger', 'shorts'].includes(bottom.kind) || !['runner', 'slipon', 'sneaker'].includes(shoes?.kind))) return false;
+  if (outer?.hood && mid?.kind === 'hoodie') return false;
   if (mid?.kind === 'hoodie' && top.kind !== 'tee') return false;
   if (shoes && (shoes.kind === 'khussa' || (shoes.kind === 'chappal' && !['jeans', 'chino'].includes(bottom.kind)))) return false;
-  if (outer?.kind === 'jacket' && ['m', 'w', 'e', 'f', 'd', 'h'].includes(occ)) return false;          // casual jackets stay off smart outfits: worn on the way only
-  if (outer?.kind === 'overshirt' && ['m', 'w', 'e'].includes(occ)) return false;
+  if (outer?.kind === 'overshirt' && ['m', 'w', 'e', 'k'].includes(occ)) return false;
+  if (mid?.kind === 'hoodie' && ['s', 'y', 'v', 'f'].includes(occ)) return false;
   switch (occ) {
     case 'o': return bottom.kind !== 'shorts' && top.kind !== 'active' && shoes?.kind !== 'sandal';           // his rule: anything but shorts
     case 'c': return top.kind !== 'active' && bottom.kind !== 'jogger' && !['oxford'].includes(shoes?.kind);
     case 't': return top.kind !== 'active' && !['shorts', 'dress', 'suit'].includes(bottom.kind) && !['oxford', 'derby', 'boot', 'sandal'].includes(shoes?.kind);
+    case 's': return top.kind !== 'active' && top.pattern !== 'graphic' && (top.kind !== 'tee' || outer?.kind === 'blazer' || mid?.kind === 'sweater') && !['shorts', 'jogger', 'cargo'].includes(bottom.kind) && bottom.dress >= 4 && !['runner', 'sandal'].includes(shoes?.kind);
+    case 'y': return top.kind !== 'active' && top.pattern !== 'graphic' && !['shorts', 'jogger', 'cargo'].includes(bottom.kind) && !['runner', 'sandal'].includes(shoes?.kind);
+    case 'v': return top.kind !== 'active' && top.pattern !== 'graphic' && top.bold < 3 && !['shorts', 'jogger'].includes(bottom.kind) && !['sandal'].includes(shoes?.kind);
+    case 'k': return top.dress < 5.1 && !(top.kind === 'shirt' && top.bold < 1 && !top.denim) && (['cargo', 'jeans', 'jogger', 'shorts'].includes(bottom.kind)) && ['runner', 'boot', 'sneaker', 'chukka'].includes(shoes?.kind);
     case 'd': return top.kind !== 'active' && top.pattern !== 'graphic' && !['shorts', 'jogger', 'cargo'].includes(bottom.kind) && !['runner', 'sandal'].includes(shoes?.kind) && mid?.kind !== 'hoodie';
     case 'm': return top.kind === 'shirt' && top.long && top.bold < 2 && ['dress', 'suit', 'chino'].includes(bottom.kind) && ['oxford', 'derby', 'loafer', 'boot'].includes(shoes?.kind) && mid?.kind !== 'hoodie';
     case 'p': return top.kind !== 'active' && top.pattern !== 'graphic' && top.bold < 3 && bottom.kind !== 'shorts';
@@ -239,7 +284,7 @@ function allowed(p, occ, w, ev) {
     case 'w':
       if (top.kind !== 'shirt' || !top.long || top.bold > 1 || !['oxford', 'derby', 'loafer', 'boot'].includes(shoes?.kind)) return false;
       return ['Barat', 'Walima'].includes(ev?.event) || !ev?.event ? ['dress', 'suit'].includes(bottom.kind) && shoes.kind !== 'boot' : ['dress', 'suit', 'chino'].includes(bottom.kind);
-    case 'g': return ['tee', 'active'].includes(top.kind) && ['jogger', 'shorts'].includes(bottom.kind) && shoes?.kind === 'runner' && !outer;
+    case 'g': return ['tee', 'active'].includes(top.kind) && ['jogger', 'shorts'].includes(bottom.kind) && shoes?.kind === 'runner' && (!outer || (outer.sport && !(w && feels > 17)));
     case 'h': return top.kind !== 'active' && ['cargo', 'jogger', 'shorts', 'jeans'].includes(bottom.kind) && top.dress < 5 && (!shoes || ['sandal', 'slipon'].includes(shoes.kind));
   }
   return true;
@@ -272,7 +317,14 @@ export function score(p, occ, ctx = {}) {
   if (occ === 't' && ['slipon', 'runner', 'sneaker'].includes(p.shoes?.kind)) occasion = clamp(occasion + .2);
   if (occ === 'h' && p.bottom?.easy) occasion = clamp(occasion + .25);
   if (occ === 'o' && p.top?.pattern === 'graphic') occasion -= .35;
-  if (['o', 'd'].includes(occ) && p.shoes?.kind === 'runner') occasion -= .25;
+  if (['o', 'd', 'v'].includes(occ) && p.shoes?.kind === 'runner') occasion -= .25;
+  if (['m', 'w', 'e', 's', 'd', 'y'].includes(occ) && !p.full && ['blazer', 'waistcoat'].includes(p.outer?.kind)) occasion = clamp(occasion + ({ m: .3, w: .18, e: .05, s: .2, d: .1, y: .12 })[occ]);
+  if (['o', 'v', 'p', 'f'].includes(occ) && p.outer?.kind === 'blazer') occasion -= .22;                        // welcome, but not every day
+  if (p.outer?.linen && ['Barat', 'Walima'].includes(ev?.event)) occasion -= .35;                               // linen is for the day events
+  if (occ === 'y' && p.top && (strong(p.top) || p.top.bold)) occasion = clamp(occasion + .12);
+  if (occ === 'k' && (p.bottom?.easy || p.shoes?.kind === 'boot')) occasion = clamp(occasion + .15);
+  if (ev?.event === 'Mehndi' && p.top && (strong(p.top) || p.top.colour === 'pink')) occasion = clamp(occasion + .15);
+  if (ev?.event === 'Nikah' && p.top && p.top.lab[0] > 65) occasion = clamp(occasion + .15);
   if (['Barat', 'Walima'].includes(ev?.event) && (p.full || p.bottom).lab[0] < 40) occasion = clamp(occasion + .1);
 
   const weather = weatherScore(p, occ, w);
@@ -301,6 +353,9 @@ function rest(p, ctx) {
   let v = clamp(since(main) / 14) * .6 + clamp(since(p.bottom || main) / 4) * .2 + clamp(since(p.shoes) / 2) * .2;
   return v;
 }
+
+// A reversible jacket is two entries for one garment: wearing or washing one side does the same to the other.
+export const garment = i => i.same || i.id;
 
 // ---------- building outfits ----------
 export const idsOf = p => ({ top: p.top?.id, mid: p.mid?.id, outer: p.outer?.id, bottom: p.bottom?.id, full: p.full?.id, shoes: p.shoes?.id });
@@ -342,11 +397,22 @@ export function build(occ, ctx) {
   };
   const shoes = pick('shoes'), outers = lockSlot === 'outer' ? [lock] : [null, ...(layers ? have('outer') : [])], mids = lockSlot === 'mid' ? [lock] : [null, ...(layers ? have('mid') : [])];
   const feet = occ === 'h' ? [null, ...shoes.filter(s => ['sandal', 'slipon', 'chappal'].includes(s.kind))] : shoes;
+  const KEEP = 3, over = outers.filter(o => o && (o.kind === 'waistcoat' || layerFits(o, occ, ctx.weather))), bare = !['outer', 'mid'].includes(lockSlot);
+  const layersFor = [...mids.filter(Boolean).filter(() => lockSlot !== 'outer').map(mid => ({ mid, outer: null })), ...mids.flatMap(mid => over.map(outer => ({ mid, outer })))];
   if (!['top', 'bottom', 'mid'].includes(lockSlot)) for (const full of pick('full')) for (const outer of outers) for (const s of lockSlot === 'shoes' ? shoes : feet) add({ full, outer, shoes: s });
   if (lockSlot !== 'full') for (const top of pick('top')) {
+    if (ctx.first && out.length) break;
     let bottoms = pick('bottom');
     if (bottoms.length > 9) bottoms = bottoms.map(b => [topBottom(top, b), b]).sort((a, b) => b[0] - a[0]).slice(0, ctx.any ? 99 : 9).map(x => x[1]);
-    for (const bottom of bottoms) if (topBottom(top, bottom) > .15) for (const s of lockSlot === 'shoes' ? shoes : feet) for (const mid of mids) for (const outer of outers) add({ top, bottom, mid, outer, shoes: s });
+    for (const bottom of bottoms) if (topBottom(top, bottom) > .15) {
+      const worn = lockSlot === 'shoes' ? shoes : feet, near = [...worn].sort((a, b) => (b ? shoeBottom(b, bottom) : 1) - (a ? shoeBottom(a, bottom) : 1));
+      let over = layersFor;
+      if (over.length > KEEP) {                                 // try each layer with one good pair of shoes, and carry on with the best few
+        over = over.map(l => { for (const shoes of near) { const s = score({ top, bottom, ...l, shoes }, occ, ctx); if (s) return [s.total, l]; } return null; }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, KEEP).map(x => x[1]);
+      }
+      if (bare) for (const s of worn) add({ top, bottom, mid: null, outer: null, shoes: s });
+      for (const l of over) for (const s of over.length === layersFor.length ? worn : near.slice(0, 3)) add({ top, bottom, ...l, shoes: s });
+    }
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -354,22 +420,26 @@ export function build(occ, ctx) {
 // Picks n that are properly different from each other.
 export function variety(all, n) {
   const got = [], keep = o => got.length < n && !got.includes(o) && got.push(o);
-  const main = o => (o.p.top || o.p.full).id, low = o => o.p.bottom?.id || o.p.outer?.id;
-  for (const o of all) if (got.length < n && !got.some(g => main(g) === main(o)) && got.filter(g => low(g) === low(o)).length < 2) keep(o);
+  const main = o => (o.p.top || o.p.full).id, low = o => o.p.bottom?.id || o.p.outer?.id, most = Math.max(2, Math.ceil(n * .3));
+  const tired = o => !o.p.full && o.p.outer && got.filter(g => g.p.outer && garment(g.p.outer) === garment(o.p.outer)).length >= most;       // not the same jacket every time
+  for (const o of all) if (got.length < n && !got.some(g => main(g) === main(o)) && got.filter(g => low(g) === low(o)).length < Math.max(2, n / 5) && !tired(o)) keep(o);
+  for (const o of all) if (got.length < n && !got.some(g => g.core === o.core) && !tired(o)) keep(o);
   for (const o of all) if (got.length < n && !got.some(g => g.core === o.core)) keep(o);
   for (const o of all) if (got.length < n) keep(o);
   return got;
 }
+// Quick yes or no: is there anything at all for this occasion?
+export const anything = (occ, ctx) => build(occ, { ...ctx, first: true }).length > 0;
 export const dayOptions = (occ, ctx, n = 10) => variety(build(occ, ctx), n);
 
 // Ten ways to wear one piece: for a top, ten different trousers; for trousers, ten different tops, and so on.
-const LOOK = ['o', 'c', 'd', 'm', 'p', 'e', 'w', 't', 'h', 'g'];
+const LOOK = ['o', 's', 'c', 'd', 'y', 'v', 'm', 'p', 'e', 'w', 't', 'k', 'h', 'g'];
 export function waysToWear(id, ctx, n = 10) {
   const item = ctx.items.find(i => i.id === id), slot = slotOf(item);
   if (slot === 'extra') return [];
   const best = new Map();
   for (const occ of LOOK) for (const o of build(occ, { ...ctx, anchor: id, any: true, weather: null, event: null, layers: slot === 'full' })) {
-    const s = o.score - LOOK.indexOf(occ) * .002 - (['t', 'h'].includes(occ) ? .05 : 0), had = best.get(o.key);
+    const s = o.score - LOOK.indexOf(occ) * .002 - (['t', 'h', 'k', 'v'].includes(occ) ? .05 : 0), had = best.get(o.key);
     if (!had || had.rank < s) best.set(o.key, { ...o, rank: s });
   }
   const all = [...best.values()].sort((a, b) => b.rank - a.rank), got = [];
@@ -410,11 +480,13 @@ export function why(o, w) {
     else if (d > 16) bits.push('Light on top and darker below keeps it clear and easy.');
     else if (d < -16) bits.push('Dark on top and lighter below, a relaxed contrast.');
     else bits.push('Close in tone, so it looks quiet and pulled together.');
+    if (p.outer?.kind === 'blazer') bits.push(p.bottom.kind === 'jeans' ? 'The blazer lifts the jeans.' : 'The blazer makes it properly smart.');
+    if (p.outer?.kind === 'waistcoat') bits.push('The waistcoat gives it a wedding look without a full suit.');
     if (p.top.bold >= 2) bits.push(`The ${p.top.pattern === 'graphic' ? 'print' : p.top.pattern} is the only pattern, so everything else is plain.`);
   }
   if (w) {
     const f = Math.round(feelsFor(w, occ)), short = targetWarmth(f) - warmthOf(p), l = p.outer || p.mid;
-    if (occ !== 'g' && occ !== 'h' && short > .14) bits.push(l ? `It feels like ${f}°, so wear something warm under the ${kindOf(l).label.toLowerCase().replace('casual ', '')}.` : ['m', 'w', 'e', 'f', 'd'].includes(occ) ? `It feels like ${f}°, so wear a jacket on the way.` : `It feels like ${f}°, so take a jacket.`);
+    if (occ !== 'g' && occ !== 'h' && short > .14) bits.push(l ? `It feels like ${f}°, so wear something warm under the ${kindOf(l).label.toLowerCase().replace('casual ', '')}.` : ['m', 'w', 'e', 'f', 'd', 's', 'y'].includes(occ) ? `It feels like ${f}°, so wear a jacket on the way.` : `It feels like ${f}°, so take a jacket.`);
     else if (l && f < 22 && !p.full) bits.push(`The ${kindOf(l).label.toLowerCase().replace('casual ', '')} is enough for ${f}°.`);
     if (w.rain >= 50 && p.outer?.rain) bits.push(`The ${kindOf(p.outer).label.toLowerCase().replace('casual ', '')} keeps the rain off.`);
   }
@@ -423,8 +495,8 @@ export function why(o, w) {
 // How to put it on: tucked or not, belt, socks, sleeves.
 export function howTo(o, w) {
   const { p, occ } = o, bits = [];
-  if (p.full) return p.outer ? 'Keep the waistcoat buttoned and shorter than the kameez.' : null;
-  const smart = ['o', 'd', 'm', 'w', 'e', 'f'].includes(occ), s = p.shoes;
+  if (p.full) return p.outer?.kind === 'waistcoat' ? 'Keep the waistcoat buttoned and shorter than the kameez.' : null;
+  const smart = ['o', 's', 'd', 'y', 'v', 'm', 'w', 'e', 'f'].includes(occ), s = p.shoes;
   const tuck = smart && p.top.kind === 'shirt' && p.bottom.kind !== 'jeans' && p.bottom.kind !== 'cargo' && (p.top.dress >= 5 || occ === 'm') || p.bottom.kind === 'dress';
   const leather = s && (s.leather || kindOf(s).leather);
   const belt = leather ? (s.colour === 'black' ? 'a black belt' : 'a brown belt') : p.bottom.colour === 'black' || p.bottom.colour === 'charcoal' ? 'a black belt' : null;
@@ -477,9 +549,8 @@ export function planDays(days, ctx) {
       last = pick.p;
       log.push({ date: d.date, occ: d.occ, ids: idsOf(pick.p) });
       for (const i of partsOf(pick.p)) {
-        i.last = d.date;
-        const limit = washLimit(i, d.weather?.max ?? 20);
-        if (limit) { i.worn = (i.worn || 0) + 1; if (i.worn >= limit) i.status = 'wash'; }
+        const limit = washLimit(i, d.weather?.max ?? 20), worn = (i.worn || 0) + 1;
+        for (const x of items) if (garment(x) === garment(i)) { x.last = d.date; if (limit) { x.worn = worn; if (worn >= limit) x.status = 'wash'; } }
       }
     }
   }
@@ -495,16 +566,16 @@ export function packTrip(days, ctx) {
     let best = null;
     for (const o of all.slice(0, 1500)) {
       let v = o.score;
-      for (const [slot, i] of Object.entries(o.p)) if (i && !chosen.has(i.id)) v -= slot === 'outer' && feelsFor(d.weather, d.occ) < 19 ? 0 : weight[slot] || 0;
+      for (const [slot, i] of Object.entries(o.p)) if (i && !chosen.has(i.id) && !chosen.has(i.side)) v -= slot === 'outer' && feelsFor(d.weather, d.occ) < 19 ? 0 : weight[slot] || 0;
       if (!best || v > best.v) best = { ...o, v };
     }
     out.push({ ...d, pick: best });
     if (!best) continue;
     used = [...used, { date: d.date, ids: idsOf(best.p) }];
     for (const i of partsOf(best.p)) {
-      chosen.set(i.id, i);
-      const limit = washLimit(i, d.weather?.max ?? 20);
-      if (limit) { i.worn = (i.worn || 0) + 1; if (i.worn >= limit) i.status = 'wash'; }
+      if (![...chosen.values()].some(x => garment(x) === garment(i))) chosen.set(i.id, i);
+      const limit = washLimit(i, d.weather?.max ?? 20), worn = (i.worn || 0) + 1;
+      if (limit) for (const x of items) if (garment(x) === garment(i)) { x.worn = worn; if (worn >= limit) x.status = 'wash'; }
     }
   }
   return { days: out, items: [...chosen.values()] };
@@ -538,7 +609,7 @@ const COLD = { day: 9, eve: 7, max: 14, min: 4, rain: 10 };
 export function newOutfits(item, ctx) {
   const mine = { ...item, status: 'clean' }, seen = new Set(), with_ = { ...ctx, items: [...ctx.items.filter(i => i.id !== item.id), mine], anchor: item.id, any: true, weather: null, event: null, layers: false };
   const mates = { Tops: new Set(), Bottoms: new Set(), Shoes: new Set(), Layers: new Set(), Eastern: new Set() }, by = {};
-  for (const occ of ['o', 'c', 'd', 'm', 'p', 'e', 'w', 'g', 'h']) for (const o of build(occ, with_)) if (o.score >= GOOD) {
+  for (const occ of ['o', 's', 'c', 'd', 'm', 'p', 'e', 'w', 'g', 'h', 'k']) for (const o of build(occ, with_)) if (o.score >= GOOD) {
     seen.add(o.core); by[occ] = Math.max(by[occ] || 0, o.score);
     for (const i of partsOf(o.p)) if (i.id !== item.id) mates[groupOf(i)]?.add(i.id);
   }
@@ -590,12 +661,12 @@ export function similarTo(item, items) {
 
 // ---------- reminders about the clothes themselves ----------
 export function forgotten(items, date, days = 45) {
-  return items.filter(i => i.status === 'clean' && !['Extras', 'Eastern'].includes(groupOf(i)) && i.fit !== 'tight' && daysBetween(i.last || i.added || date, date) >= days).sort((a, b) => (a.last || a.added) < (b.last || b.added) ? -1 : 1);
+  return items.filter(i => i.status === 'clean' && !i.same && !['Extras', 'Eastern'].includes(groupOf(i)) && i.fit !== 'tight' && daysBetween(i.last || i.added || date, date) >= days).sort((a, b) => (a.last || a.added) < (b.last || b.added) ? -1 : 1);
 }
 export function season(items, date) {
-  const m = parse(date).getMonth() * 100 + parse(date).getDate(), warmThings = i => ['sweater', 'hoodie', 'coat', 'shawl'].includes(i.kind) || (i.kind === 'jacket' && i.warm > .26 && !(i.rain > 1));
+  const m = parse(date).getMonth() * 100 + parse(date).getDate(), warmThings = i => !i.same && (['sweater', 'hoodie', 'coat', 'shawl'].includes(i.kind) || (i.kind === 'jacket' && i.warm > .26 && !(i.rain > 1)) || (i.kind === 'blazer' && i.warm >= .4));
   if (m >= 315 && m <= 515) { const a = items.filter(i => i.status === 'clean' && warmThings(i)); return a.length ? { move: 'store', items: a } : null; }      // mid April to mid June
-  if (m >= 910 && m <= 1015) { const a = items.filter(i => i.status === 'stored'); return a.length ? { move: 'bring', items: a } : null; }                       // mid October to mid November
+  if (m >= 910 && m <= 1015) { const a = items.filter(i => i.status === 'stored' && !i.same); return a.length ? { move: 'bring', items: a } : null; }                       // mid October to mid November
   return null;
 }
 

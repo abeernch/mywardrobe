@@ -94,8 +94,8 @@ main.fixed { display: flex; flex-direction: column; padding-bottom: 0 }
 .month .none { aspect-ratio: 340 / 400; margin-top: 2px }
 .toast { position: absolute; left: 24px; right: 24px; bottom: calc(88px + var(--bottom)); z-index: 30; padding: 6px 18px; min-height: 52px; border-radius: 14px; background: #35423D; color: #DFE3DA; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; animation: arrive 500ms ease-out }
 .toast button { min-height: 44px; font-weight: 600; flex: none }
-nav { position: relative; flex: none; height: 64px; padding: 0 24px 6px; display: flex; justify-content: space-between; align-items: center }
-nav button { min-width: 60px; min-height: 48px; text-align: center; color: var(--soft); transition: color 500ms ease }
+nav { position: relative; flex: none; height: 64px; padding: 0 16px 6px; display: flex; justify-content: space-between; align-items: center }
+nav button { min-width: 56px; min-height: 48px; text-align: center; color: var(--soft); transition: color 500ms ease }
 nav button[aria-current=page] { color: var(--ink); font-weight: 600 }
 .breathe { animation: breathe 3.2s ease-in-out infinite alternate }
 .g1 { margin-top: 4px } .g2 { margin-top: 10px } .g3 { margin-top: 18px } .g4 { margin-top: 32px } .b2 { margin-bottom: 14px }
