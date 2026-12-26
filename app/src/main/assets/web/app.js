@@ -206,7 +206,7 @@ const inCategory = key => { const c = E.category(key); return cache['cat' + key]
 let looking;
 function Outfits() {
   const every = E.CATEGORIES.flatMap(g => g[1]), todo = every.find(k => !cache['cat' + k]), front = {}, used = new Set();
-  for (const k of every) { const list = cache['cat' + k] || [], o = list.slice(0, 6).find(x => !used.has(x.core)) || list[0]; if (o) { front[k] = o; used.add(o.core); } }      // a different one on each cover
+  for (const k of every) { if (k === 'w:Mehndi') used.clear(); const list = cache['cat' + k] || [], o = list.slice(0, 6).find(x => !used.has(x.core)) || list[0]; if (o) { front[k] = o; used.add(o.core); } }      // a different one on each cover
   if (todo && !looking) looking = setTimeout(() => { looking = null; if (ui.screen === 'outfits') { inCategory(todo); draw(); } }, 30);
   return html`<main class="scroll" key="outfits">
     <h1>Outfits</h1>
