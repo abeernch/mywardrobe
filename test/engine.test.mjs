@@ -90,6 +90,8 @@ test('shalwar kameez leads for prayers, Eid and weddings once there is one', () 
 });
 test('cold days bring the jacket, hot days drop it', () => {
   assert.ok(E.dayOptions('c', ctx({ weather: SKY.cold })).slice(0, 5).every(o => o.p.outer));
+  assert.ok(E.dayOptions('o', ctx({ weather: SKY.cold })).slice(0, 5).every(o => o.p.outer));
+  assert.ok(E.dayOptions('o', ctx({ weather: { ...SKY.cold, rain: 90 } })).slice(0, 5).some(o => o.p.outer.id === 'j02'));
   assert.ok(E.dayOptions('c', ctx({ weather: SKY.hot })).every(o => !o.p.outer));
 });
 test('washing comes sooner in the heat', () => {

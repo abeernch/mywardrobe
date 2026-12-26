@@ -191,7 +191,7 @@ function weatherScore(p, occ, w) {
     if (['runner', 'casualshoe', 'slipon', 'sneaker'].includes(p.shoes?.kind)) v -= .12;
   } else if (p.outer?.rain > 1) v -= .06;
   if (feels >= 32 && p.top && p.top.lab[0] < 22) v -= .15;
-  if (p.outer?.kind === 'jacket' && occ === 'o' && w.rain < 50) v -= .3;
+  if (p.outer?.kind === 'jacket' && occ === 'o' && w.rain < 50 && feels >= 13) v -= .3;
   return clamp(v, 0, 1.2);
 }
 
@@ -263,7 +263,7 @@ export function score(p, occ, ctx = {}) {
   const level = dressOf(p), mid = O.mid + lift;
   if (level < O.low - .3 || level > O.high + .3) return null;
 
-  const colour = colourScore(p);
+  const colour = colourScore(w?.rain >= 50 && p.outer?.rain ? { ...p, outer: null } : p);      // in the rain a jacket is there to keep dry, not to match
   if (!p.full && colour < .3) return null;
   const formal = ramp(spread, [[0, 1], [2, 1], [3, .7], [4, .3], [5, 0]]);
   let occasion = clamp(1 - Math.abs(level - mid) / (level < mid ? mid - O.low + .6 : O.high + lift - mid + .6));
