@@ -18,7 +18,7 @@ async function connect() {
       ws = new WebSocket(page.webSocketDebuggerUrl);
       await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
       ws.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
-      if (await js('document.documentElement.dataset.ready') === '1') return;
+      if (await js('document.documentElement.dataset.ready')) return;
     } catch { /* still starting */ }
     await sleep(1500);
   }
@@ -47,8 +47,8 @@ try {
   await has('Wear this', 'Today');
   const broken = () => js(`[...document.images].filter(i => i.complete && !i.naturalWidth).length`);
   check(await broken() === 0, 'every picture on Today loads');
-  console.log('time for the first screen:', await js('Math.round(performance.now())'), 'ms since load; weather:', await js(`JSON.stringify(app.state().weather?.days?.[Object.keys(app.state().weather.days)[0]] || null)`));
-  sh('input tap 300 235'); await sleep(900); await shot('02_occasions');
+  console.log('time for the first screen:', await js('document.documentElement.dataset.ready'), 'ms; weather:', await js(`JSON.stringify(app.state().weather?.days?.[Object.keys(app.state().weather.days)[0]] || null)`));
+  { const at = await js(`(() => { const r = document.querySelector('.pull').getBoundingClientRect(); return [(r.left + 60) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; })()`); sh(`input tap ${at.map(Math.round).join(' ')}`); await sleep(900); check(await js(`!!document.querySelector('.menu')`), 'tapping the weather line opens the occasions'); } await shot('02_occasions');
   sh('input keyevent KEYCODE_BACK'); await sleep(600);
   check(await js(`!document.querySelector('.menu')`), 'the back button closes the menu');
   await tap('Show another'); await shot('03_another');

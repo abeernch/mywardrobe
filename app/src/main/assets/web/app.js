@@ -503,4 +503,4 @@ S = { ...FRESH(), ...(N.load() || {}) };
 if (!N.load()) N.save(S);
 draw(); if (N.startAt()) window.openAt(N.startAt());
 sky(); prepareDays();
-document.documentElement.dataset.ready = '1';
+document.documentElement.dataset.ready = Math.round(performance.now());

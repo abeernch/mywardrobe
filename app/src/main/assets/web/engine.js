@@ -186,13 +186,13 @@ function weatherScore(p, occ, w) {
   let v = 1 - (gap > 0 ? gap / .45 : -gap / .75);
   if (occ === 'g') v = .8;
   if (w.rain >= 50) {
-    if (p.outer?.rain) v += .1 * p.outer.rain;
+    if (p.outer?.rain) v = Math.min(v, .9) + .1 * p.outer.rain;
     if (p.bottom && p.bottom.lab[0] > 68) v -= .3;
     if (['runner', 'casualshoe', 'slipon', 'sneaker'].includes(p.shoes?.kind)) v -= .12;
   } else if (p.outer?.rain > 1) v -= .06;
   if (feels >= 32 && p.top && p.top.lab[0] < 22) v -= .15;
-  if (p.outer?.kind === 'jacket' && occ === 'o') v -= .3;
-  return clamp(v);
+  if (p.outer?.kind === 'jacket' && occ === 'o' && w.rain < 50) v -= .3;
+  return clamp(v, 0, 1.2);
 }
 
 // ---------- firm rules ----------
@@ -414,7 +414,7 @@ export function why(o, w) {
   }
   if (w) {
     const f = Math.round(feelsFor(w, occ)), short = targetWarmth(f) - warmthOf(p), l = p.outer || p.mid;
-    if (occ !== 'g' && occ !== 'h' && short > .22) bits.push(l ? `It feels like ${f}°, so wear something warm under the ${kindOf(l).label.toLowerCase().replace('casual ', '')}.` : ['m', 'w', 'e', 'f', 'd'].includes(occ) ? `It feels like ${f}°, so wear a jacket on the way.` : `It feels like ${f}°, so take a jacket.`);
+    if (occ !== 'g' && occ !== 'h' && short > .14) bits.push(l ? `It feels like ${f}°, so wear something warm under the ${kindOf(l).label.toLowerCase().replace('casual ', '')}.` : ['m', 'w', 'e', 'f', 'd'].includes(occ) ? `It feels like ${f}°, so wear a jacket on the way.` : `It feels like ${f}°, so take a jacket.`);
     else if (l && f < 22 && !p.full) bits.push(`The ${kindOf(l).label.toLowerCase().replace('casual ', '')} is enough for ${f}°.`);
     if (w.rain >= 50 && p.outer?.rain) bits.push('It also keeps the rain off.');
   }
