@@ -61,11 +61,13 @@ test('blazers and jackets stay where they belong', () => {
     if (o.kind === 'blazer') { assert.ok(!['g', 'h', 'k', 't'].includes(occ) && !['runner', 'sandal'].includes(p.shoes.kind) && !p.mid && (p.top.kind !== 'shirt' || p.top.long), say); assert.ok(p.bottom.kind === 'jeans' || o.colour !== p.bottom.colour, 'half a suit: ' + say); if (o.linen) assert.ok(sky !== 'cold', say); }
     if (o.kind === 'jacket') assert.ok(!['m', 'w', 'e', 'f', 'h'].includes(occ), say);
     if (o.sport) assert.ok(['g', 'k', 'c', 't'].includes(occ) && p.top.kind !== 'shirt', say);
+    if (o.kind === 'coat') assert.ok(E.feelsFor(weather, occ) <= 16 && !['g', 'h', 'k'].includes(occ) && p.shoes.kind !== 'runner', say);
+    if (p.bottom.kind === 'suit') assert.ok(o.kind === 'coat' && p.top.long, say);
     if (o.kind === 'waistcoat') assert.ok(['w', 'e', 'd', 'y', 'f'].includes(occ) && p.top.long, say);
   }
 });
 test('weddings and formal days get a blazer or a waistcoat in cool weather', () => {
-  for (const [occ, event] of [['m'], ...E.EVENTS.map(event => ['w', { event }])]) assert.ok(E.dayOptions(occ, ctx({ event }))[0].p.outer, occ + (event?.event || ''));
+  for (const [occ, event] of [['m'], ...E.EVENTS.map(event => ['w', { event }])]) assert.ok(E.dayOptions(occ, ctx({ event }))[0].p.outer || E.dayOptions(occ, ctx({ event }))[0].p.bottom.kind === 'suit', occ + (event?.event || ''));
 });
 test('the two sides of the reversible jacket are one garment', () => {
   const [a, b] = ['j12', 'j13'].map(id => seeds.find(i => i.id === id)); assert.equal(E.garment(a), E.garment(b)); assert.equal(a.side, b.id);
@@ -75,6 +77,10 @@ test('jackets take turns through a cold week, and a trip needs only a couple', (
   const plan = E.planDays([...'cooooocc'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()), coats = plan.map(d => d.pick.p.outer && E.garment(d.pick.p.outer));
   coats.slice(1).forEach((c, k) => assert.ok(!c || c !== coats[k], 'same jacket two days running: ' + c)); assert.ok(new Set(coats.filter(Boolean)).size >= 4, coats.join());
   const trip = E.packTrip([...'tccdct'].map((occ, k) => ({ date: E.addDays('2026-12-26', k), occ, weather: SKY.cold })), ctx()); assert.ok(trip.items.filter(i => E.slotOf(i) === 'outer').length <= 3, trip.items.map(i => i.name).join());
+});
+test('the suits lead for a Walima and stay out of the office', () => {
+  assert.ok(E.dayOptions('w', ctx({ event: { event: 'Walima' } })).slice(0, 4).filter(o => o.p.bottom.kind === 'suit').length >= 2);
+  assert.ok(!E.build('o', ctx()).some(o => o.p.bottom.kind === 'suit') && E.build('m', ctx()).some(o => o.p.bottom.kind === 'suit'));
 });
 test('no jacket takes over the list', () => {
   const o = E.dayOptions('o', ctx({ weather: SKY.cold })), n = {}; for (const { p } of o) if (p.outer) n[E.garment(p.outer)] = (n[E.garment(p.outer)] || 0) + 1;

@@ -49,6 +49,7 @@ T = [
     ('s17', 'Maroon check shirt', '', 'shirt', 'burgundy', 'check', 2, 5.0, .15, 'right', {'long': 1}),
     ('s18', 'Peach shirt', 'Croft and Barrow', 'shirt', 'peach', 'plain', 0, 4.8, .10, 'right'),
     ('s19', 'Blue check shirt', 'Dockers', 'shirt', 'midblue', 'check', 2, 4.4, .10, 'right'),
+    ('s20', 'White shirt', 'Marks and Spencer', 'shirt', 'white', 'plain', 0, 7.0, .14, 'snug', {'long': 1}),
     # layers
     ('j01', 'Light grey hooded jacket', '', 'jacket', 'lightgrey', 'plain', 0, 3.4, .30, 'right', {'rain': 1, 'hood': 1}),
     ('j02', 'Navy rain jacket', 'Dunnes', 'jacket', 'navy', 'plain', 0, 3.4, .24, 'right', {'rain': 2, 'hood': 1}),
@@ -67,7 +68,15 @@ T = [
     ('j13', 'Navy reversible jacket', '', 'jacket', 'navy', 'plain', 0, 4.3, .34, 'right', {'side': 'j12', 'same': 'j12'}),
     ('j14', 'Olive quilted bomber', 'G-Star Raw', 'jacket', 'olive', 'plain', 0, 3.9, .46, 'right'),
     ('j15', 'Navy quilted jacket', 'Polo Ralph Lauren', 'jacket', 'navy', 'plain', 0, 5.0, .42, 'right'),
+    ('j16', 'Desert camo jacket', '', 'jacket', 'beige', 'print', 3, 2.6, .50, 'right'),
+    ('j17', 'Maroon and black puffer', 'Cougar', 'jacket', 'burgundy', 'plain', 0, 3.4, .62, 'right', {'hood': 1}),
+    ('k01', 'Navy stripe sweater', 'Cedarwood State', 'sweater', 'navy', 'stripe', 2, 4.3, .28, 'right'),
+    ('c01', 'Grey check coat', 'Candidman', 'coat', 'grey', 'check', 1, 6.2, .58, 'right'),
+    ('c02', 'Charcoal cashmere coat', 'Facis', 'coat', 'charcoal', 'plain', 0, 7.2, .66, 'right'),
+    ('c03', 'Navy wool coat', 'Lyle and Scott', 'coat', 'navy', 'plain', 0, 6.2, .60, 'right'),
     # bottoms
+    ('u01', 'Grey suit', 'Marks and Spencer', 'suit', 'grey', 'plain', 0, 8.0, .48, 'right'),
+    ('u02', 'Charcoal suit', '', 'suit', 'charcoal', 'plain', 0, 8.2, .56, 'right'),
     ('b01', 'Grey jeans', 'Diesel', 'jeans', 'greydenim', 'plain', 0, 4.2, .28, 'right'),
     ('b02', 'Sage green cargos', '', 'cargo', 'olive', 'plain', 0, 3.2, .24, 'loose', {'easy': 1}),
     ('b03', 'Charcoal trousers', 'Weatherproof', 'chino', 'charcoal', 'plain', 0, 5.6, .25, 'right'),

@@ -16,7 +16,7 @@ export const KINDS = {
   cargo:      { label: 'Cargo trousers', group: 'Bottoms', slot: 'bottom', dress: 3.2, warm: .24, wash: 4 },
   jogger:     { label: 'Joggers or track pants', group: 'Bottoms', slot: 'bottom', dress: 2, warm: .24, wash: 2 },
   shorts:     { label: 'Shorts', group: 'Bottoms', slot: 'bottom', dress: 2, warm: .10, wash: 2 },
-  suit:       { label: 'Suit', group: 'Bottoms', slot: 'bottom', dress: 8, warm: .55, wash: 5 },
+  suit:       { label: 'Suit', group: 'Suits', slot: 'bottom', dress: 8, warm: .55, wash: 5 },
   sweater:    { label: 'Sweater', group: 'Layers', slot: 'mid', dress: 5, warm: .30, wash: 4 },
   hoodie:     { label: 'Hoodie or sweatshirt', group: 'Layers', slot: 'mid', dress: 3, warm: .32, wash: 3 },
   jacket:     { label: 'Casual jacket', group: 'Layers', slot: 'outer', dress: 3.8, warm: .30, wash: 25 },
@@ -45,7 +45,7 @@ export const KINDS = {
   sunglasses: { label: 'Sunglasses', group: 'Extras', slot: 'extra', dress: 3, warm: 0, wash: 0 },
   scarf:      { label: 'Scarf', group: 'Extras', slot: 'extra', dress: 5, warm: .12, wash: 8 }
 };
-export const GROUPS = ['Tops', 'Bottoms', 'Layers', 'Shoes', 'Eastern', 'Extras'];
+export const GROUPS = ['Tops', 'Bottoms', 'Layers', 'Suits', 'Shoes', 'Eastern', 'Extras'];
 
 // label, typical LAB, strong colour or not
 export const COLOURS = {
@@ -141,7 +141,7 @@ const hueGap = (p, q) => { const d = Math.abs(Math.atan2(p[2], p[1]) - Math.atan
 export function washLimit(item, warmest) {
   const base = item.limit ?? kindOf(item).wash;
   if (!base) return 0;
-  return warmest >= 30 && !['Layers'].includes(groupOf(item)) ? Math.max(1, Math.floor(base / 2)) : base;
+  return warmest >= 30 && !['Layers', 'Suits'].includes(groupOf(item)) ? Math.max(1, Math.floor(base / 2)) : base;
 }
 
 // ---------- colour ----------
@@ -223,6 +223,7 @@ function layerFits(outer, occ, w) {
     if (['g', 'h', 'k', 't'].includes(occ)) return false;
     if (w && ((outer.linen && feels < 15) || (outer.warm >= .4 && feels > 22) || (outer.warm >= .3 && feels > 28))) return false;
   }
+  if (k === 'coat' && (['g', 'h', 'k'].includes(occ) || (w && feels > 16))) return false;
   if (k === 'waistcoat' && (['g', 'h', 'k', 't', 'o', 'c', 's', 'v', 'm', 'p'].includes(occ))) return false;
   if (k === 'jacket') {                                       // casual jackets stay off smart outfits: worn on the way only
     if (['m', 'w', 'e', 'f', 'h'].includes(occ)) return false;
@@ -257,10 +258,12 @@ function allowed(p, occ, w, ev) {
     if (occ === 'f' && (!quiet(full) || !quiet(outer) || shoes?.kind === 'khussa')) return false;
     return true;
   }
-  if (bottom.kind === 'suit' && (outer || mid || top.kind !== 'shirt' || top.dress < 5 || !['m', 'w', 'd', 'e'].includes(occ))) return false;
+  if (bottom.kind === 'suit' && ((outer && outer.kind !== 'coat') || mid || top.kind !== 'shirt' || !top.long || top.dress < 5.5 || top.bold > 1 || !['m', 'w', 'd', 'e'].includes(occ))) return false;
+  if (mid && mid.bold > 1 && (top.bold || ['m', 'w', 'e', 'f'].includes(occ))) return false;
+  if (outer?.kind === 'coat' && (mid?.kind === 'hoodie' || bottom.dress < 4 || top.pattern === 'graphic' || ['runner', 'sandal'].includes(shoes?.kind))) return false;
   if (outer?.kind === 'shawl') return false;
   if (outer?.kind === 'waistcoat' && (top.kind !== 'shirt' || !top.long || top.bold > 1 || bottom.dress < 6)) return false;
-  if (outer?.kind === 'blazer' && (mid?.kind === 'hoodie' || top.pattern === 'graphic' || (top.kind === 'shirt' && !top.long) || bottom.dress < 3.9 || ['runner', 'sandal'].includes(shoes?.kind) || !(plainish(outer) || plainish(top)))) return false;
+  if (outer?.kind === 'blazer' && (mid?.kind === 'hoodie' || mid?.bold > 1 || top.pattern === 'graphic' || (top.kind === 'shirt' && !top.long) || bottom.dress < 3.9 || ['runner', 'sandal'].includes(shoes?.kind) || !(plainish(outer) || plainish(top)))) return false;
   if (outer?.kind === 'blazer' && bottom.kind !== 'jeans' && (outer.colour === bottom.colour || dE(outer.lab, bottom.lab) < 13)) return false;                    // too close to tell apart, it looks like a suit that does not match
   if (outer?.sport && (mid || !['tee', 'polo', 'active'].includes(top.kind) || !['jeans', 'cargo', 'jogger', 'shorts'].includes(bottom.kind) || !['runner', 'slipon', 'sneaker'].includes(shoes?.kind))) return false;
   if (outer?.hood && mid?.kind === 'hoodie') return false;
@@ -321,6 +324,7 @@ export function score(p, occ, ctx = {}) {
   if (['m', 'w', 'e', 's', 'd', 'y'].includes(occ) && !p.full && ['blazer', 'waistcoat'].includes(p.outer?.kind)) occasion = clamp(occasion + ({ m: .3, w: .18, e: .05, s: .2, d: .1, y: .12 })[occ]);
   if (['o', 'v', 'p', 'f'].includes(occ) && p.outer?.kind === 'blazer') occasion -= .22;                        // welcome, but not every day
   if (p.outer?.linen && ['Barat', 'Walima'].includes(ev?.event)) occasion -= .35;                               // linen is for the day events
+  if (p.bottom?.kind === 'suit') occasion = clamp(occasion + ({ m: .3, w: { Mehndi: 0, Nikah: .1, Barat: .12 }[ev?.event] ?? .3, e: -.1, d: -.15 })[occ]);
   if (occ === 'y' && p.top && (strong(p.top) || p.top.bold)) occasion = clamp(occasion + .12);
   if (occ === 'k' && (p.bottom?.easy || p.shoes?.kind === 'boot')) occasion = clamp(occasion + .15);
   if (ev?.event === 'Mehndi' && p.top && (strong(p.top) || p.top.colour === 'pink')) occasion = clamp(occasion + .15);
@@ -476,11 +480,14 @@ export function why(o, w) {
     else bits.push(`${cap(COLOURS[p.full.colour][0].toLowerCase())} on its own is plain and right for this.`);
   } else {
     const d = p.top.lab[0] - p.bottom.lab[0], loud = [p.top, p.bottom].find(strong);
-    if (loud) bits.push(`The ${COLOURS[loud.colour][0].toLowerCase()} is the one strong colour, and the rest stays quiet.`);
+    if (p.mid?.bold > 1) bits.push(`The ${said(p.mid)} is the only pattern, so everything around it is plain.`);
+    else if (p.bottom.kind === 'suit') { if (d > 30) bits.push('A light shirt keeps the suit crisp.'); }
+    else if (loud) bits.push(`The ${COLOURS[loud.colour][0].toLowerCase()} is the one strong colour, and the rest stays quiet.`);
     else if (d > 16) bits.push('Light on top and darker below keeps it clear and easy.');
     else if (d < -16) bits.push('Dark on top and lighter below, a relaxed contrast.');
     else bits.push('Close in tone, so it looks quiet and pulled together.');
     if (p.outer?.kind === 'blazer') bits.push(p.bottom.kind === 'jeans' ? 'The blazer lifts the jeans.' : 'The blazer makes it properly smart.');
+    if (p.bottom.kind === 'suit') bits.push('A full suit is the most formal thing you own.');
     if (p.outer?.kind === 'waistcoat') bits.push('The waistcoat gives it a wedding look without a full suit.');
     if (p.top.bold >= 2) bits.push(`The ${p.top.pattern === 'graphic' ? 'print' : p.top.pattern} is the only pattern, so everything else is plain.`);
   }

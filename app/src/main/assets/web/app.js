@@ -448,7 +448,7 @@ async function pack() {
 function Trip() {
   const t = S.trip || { where: '', from: E.addDays(today(), 1), nights: 3, mostly: 'c', occ: {} }, set = (p, quietly) => change(s => ({ trip: { ...t, ...(s.trip || {}), ...p } }), quietly);
   if (t.days) {
-    const things = t.items.map(find).filter(Boolean), left = things.filter(i => !t.packed[i.id]).length, order = ['Tops', 'Eastern', 'Layers', 'Bottoms', 'Shoes'];
+    const things = t.items.map(find).filter(Boolean), left = things.filter(i => !t.packed[i.id]).length, order = ['Tops', 'Eastern', 'Suits', 'Layers', 'Bottoms', 'Shoes'];
     return html`<main class="scroll" key="packed"><${Back} />
       <h1>${t.place ? `Packing for ${t.place}` : 'Packing'}</h1>
       <p class="quiet g1 b2">${cap(words(t.days.length, 'day').toLowerCase())}, ${words(things.length, 'piece').toLowerCase()}. ${left ? 'Tap each one as it goes in the bag.' : 'Everything is in the bag.'}${t.days.some(d => d.usual) ? ' No forecast for these dates yet, so this uses the usual weather here.' : ''}</p>

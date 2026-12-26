@@ -23,7 +23,12 @@ export function layout(p, extras = []) {
     if (p.shoes) out.push(place(p.shoes, shoe, 3, { [p.outer ? 'x' : 'right']: p.outer ? 6 : 0, bottom: 4, w: 128 }, 280));
   } else {
     const two = p.outer && p.mid, l = p.outer || p.mid;
-    if (!l) {
+    if (p.bottom.kind === 'suit') {
+      out.push(place(p.bottom, first(p.bottom), 2, l ? { right: 0, y: 4, w: 218, h: 262 } : { right: 0, y: 0, w: 270, h: 316 }, 120));
+      out.push(place(p.top, first(p.top), 3, l ? { right: 4, bottom: 0, w: 170, h: 150 } : { x: 0, bottom: 2, w: 176, h: 184 }, 0));
+      if (l) out.push(place(l, first(l), 1, { x: 0, y: 0, w: 168, h: 262 }, 200));
+      if (p.shoes) out.push(place(p.shoes, shoe, 5, { x: l ? 6 : 188, bottom: 2, w: l ? 152 : 126, h: 116 }, 300));
+    } else if (!l) {
       out.push(place(p.bottom, first(p.bottom), 1, { right: 2, y: 76, h: 312, w: 206 }, 120));
       out.push(place(p.top, first(p.top), 2, { x: 0, y: 6, w: 214, h: 224 }, 0));
     } else if (!two) {
@@ -36,7 +41,7 @@ export function layout(p, extras = []) {
       out.push(place(p.mid, first(p.mid), 3, { x: 108, y: 22, w: 160, h: 170 }, 140));
       out.push(place(p.outer, first(p.outer), 4, { x: 0, y: 34, w: 168, h: 236 }, 240));
     }
-    if (p.shoes) out.push(place(p.shoes, shoe, 5, { x: 6, bottom: 2, w: 148 }, 300));
+    if (p.shoes && p.bottom.kind !== 'suit') out.push(place(p.shoes, shoe, 5, { x: 6, bottom: 2, w: 148 }, 300));
   }
   extras.slice(0, 3).forEach((e, k) => out.push(place(e, first(e), 6, { x: 150 - k * 6, y: 300 - k * 62, w: 50, h: 60 }, 380)));
   return out;
