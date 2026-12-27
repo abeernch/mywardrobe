@@ -31,7 +31,7 @@ function say(text, undo) { clearTimeout(toastTimer); ui = { ...ui, toast: { text
 const doing = (text, patch) => { const before = S; change(patch, true); say(text, () => { change(before, true); show({ toast: null }); }); };
 
 // The two sides of a reversible jacket share their wash, wear and place, kept under the first side.
-const SHARED = ['cond', 'status', 'worn', 'wears', 'last', 'lentTo', 'lentOn', 'wetUntil', 'fit', 'limit'];
+const SHARED = ['cond', 'gym', 'status', 'worn', 'wears', 'last', 'lentTo', 'lentOn', 'wetUntil', 'fit', 'limit'];
 const shared = i => i.same && S.edits[i.same] ? Object.fromEntries(SHARED.filter(k => k in S.edits[i.same]).map(k => [k, S.edits[i.same][k]])) : {};
 const items = () => cache.items ||= [...seeds, ...S.added].map(i => ({ status: 'clean', worn: 0, wears: 0, added: S.since, ...i, ...(S.edits[i.id] || {}), ...shared(i) }));
 const owned = () => items().filter(i => i.status !== 'gone');
@@ -48,12 +48,14 @@ const saved = (ids, occ) => { const p = people(ids); if (!((p.top && p.bottom) |
 const wornOn = d => S.log.filter(l => l.date === d);
 
 // The week is worked out once and shared by Today, Plan, the widget and the reminder, so they always agree.
+// An outfit from the log, with the scarf that was worn with it.
+const logged = l => { const o = saved(l.ids, l.occ), scarf = (l.also || []).map(find).find(i => i?.kind === 'scarf'); return o && scarf ? { ...o, scarf } : o; };
 // Today comes first and the other days follow, so the first screen never waits for the whole week.
 function upTo(n) {
   if (!cache.plan) {
     const t = today(), days = [], done = wornOn(t), out = [];
     for (let k = 0; k < 8; k++) days.push(forDate(E.addDays(t, k)));
-    if (done.length) { const l = done[done.length - 1]; out.push({ ...days.shift(), occ: l.occ, worn: true, pick: saved(l.ids, l.occ), options: [] }); }
+    if (done.length) { const l = done[done.length - 1]; out.push({ ...days.shift(), occ: l.occ, worn: true, pick: logged(l), options: [] }); }
     cache.plan = { days, out, next: E.planner(baseCtx()) };
   }
   const { days, out, next } = cache.plan;
@@ -84,7 +86,7 @@ function prepareDays() {                                    // pictures for the 
 // ---------- things that happen ----------
 function wear(o, date = today(), event) {
   const warm = weatherOn(date).max, ids = E.idsOf(o.p), full = [], edits = { ...S.edits };
-  const all = [...E.partsOf(o.p), ...E.extrasFor(o, owned(), weatherOn(date)).filter(i => i.kind === 'cap')].map(i => find(i.id) || i);      // the piece as it is now, not as the week's plan left it
+  const all = [...E.partsOf(o.p), ...E.extrasFor(o, owned(), weatherOn(date)).filter(i => ['cap', 'scarf'].includes(i.kind))].map(i => find(i.id) || i), also = all.filter(i => E.slotOf(i) === 'extra').map(i => i.id);      // the piece as it is now, not as the week's plan left it
   for (const i of all) {
     const limit = E.washLimit(i, warm), worn = i.worn + 1, done = limit && worn >= limit;
     if (done) full.push(said(i));
@@ -92,13 +94,13 @@ function wear(o, date = today(), event) {
   }
   const when = date === today() ? 'today' : 'yesterday';
   doing(full.length ? `Logged for ${when}. After this, the ${listOf(full)} ${full.length > 1 || E.isAre(all.find(i => said(i) === full[0])) === 'are' ? 'go' : 'goes'} to the wash.` : `Logged for ${when}.`,
-    s => ({ edits, log: [...s.log, { date, occ: o.occ, ids, ...(event?.event ? { event: event.event } : {}), ...(event?.group ? { group: event.group } : {}) }].sort((a, b) => a.date < b.date ? -1 : 1) }));
+    s => ({ edits, log: [...s.log, { date, occ: o.occ, ids, ...(also.length ? { also } : {}), ...(event?.event ? { event: event.event } : {}), ...(event?.group ? { group: event.group } : {}) }].sort((a, b) => a.date < b.date ? -1 : 1) }));
 }
 function unwear(entry) {                                     // takes a logged day back
   const edits = { ...S.edits }, log = S.log.filter(l => l !== entry);
-  for (const id of Object.values(entry.ids).filter(Boolean)) {
+  for (const id of [...Object.values(entry.ids), ...(entry.also || [])].filter(Boolean)) {
     const i = find(id); if (!i) continue;
-    const last = log.filter(l => Object.values(l.ids).some(x => x === id || x === i.side)).map(l => l.date).pop(), at = E.garment(i);
+    const last = log.filter(l => [...Object.values(l.ids), ...(l.also || [])].some(x => x === id || x === i.side)).map(l => l.date).pop(), at = E.garment(i);
     edits[at] = { ...edits[at], worn: Math.max(0, i.worn - 1), wears: Math.max(0, i.wears - 1), last: last || null, status: i.status === 'wash' ? 'clean' : i.status };
   }
   change({ edits, log }, true);
@@ -114,11 +116,12 @@ function vote(o, v) {
 const Img = (i, small, v = viewsOf(i)[0]) => html`<img src=${src(i, v, small)} alt="" decoding="async" />`;
 function Dressed({ p, extras = [], small, motion, tap }) {
   return html`<span class=${'frame ' + (motion || '')}>${layout(p, extras).map(b => {
-    const style = `left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;z-index:${b.z};animation-delay:${b.wait}ms`, img = src(b.i, b.v, small);
+    const style = `left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;z-index:${Math.round(b.z * 2)};animation-delay:${b.wait}ms`, img = src(b.i, b.v, small);
     return tap ? html`<button key=${b.i.id} style=${style} aria-label=${b.i.name} onClick=${() => tap(b.i)}><img src=${img} alt="" /></button>` : html`<img key=${b.i.id} style=${style} src=${img} alt="" decoding="async" />`;
   })}</span>`;
 }
-const Card = ({ o }) => html`<span class="card" style=${`background:${WALLS[o.occ]}`}><${Dressed} p=${o.p} small /></span>`;
+const Card = ({ o }) => html`<span class="card" style=${`background:${WALLS[o.occ]}`}><${Dressed} p=${o.p} extras=${o.scarf ? [o.scarf] : []} small /></span>`;
+const withScarf = (o, w) => { const s = o && E.extrasFor(o, owned(), w).find(i => i.kind === 'scarf'); return s ? ` Add the ${said(s)}.` : ''; };
 const Chevron = () => html`<svg aria-hidden="true" width="12" height="7" viewBox="0 0 12 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1 L6 6 L11 1" /></svg>`;
 const Back = ({ to }) => html`<button class="back" onClick=${back}><svg aria-hidden="true" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1 L1 7 L7 13" /></svg>${to || 'Back'}</button>`;
 const Menu = ({ list, value, pick, plain, over }) => html`<div class=${'menu ' + (plain ? 'plain ' : '') + (over ? 'over' : '')}>${list.map(([k, name, side, dot]) => html`<button key=${k} aria-pressed=${String(k === value)} onClick=${() => pick(k)}><span>${name}</span>${dot ? html`<span class="dot" style=${'background:' + dot}></span>` : side ? html`<span class="quiet small" style="font-weight:400">${side}</span>` : null}</button>`)}</div>`;
@@ -177,7 +180,7 @@ function Today() {
     </div>
     <div class="stage" onClick=${() => ui.menu && show({ menu: null })}>${o ? html`<${Dressed} key=${o.key} p=${o.p} extras=${E.extrasFor(o, owned(), w)} motion=${ui.n % 2 ? 'settleB' : 'settleA'} tap=${i => ui.menu ? show({ menu: null }) : open('item', { id: i.id })} />` : null}</div>
     <p class="name">${o ? E.outfitName(o.p) : 'Nothing for this yet'}</p>
-    <p class="quiet small g1" style="text-wrap:pretty">${o ? E.why(o, w, time) : nothing(occ, ev)}</p>
+    <p class="quiet small g1" style="text-wrap:pretty">${o ? E.why(o, w, time) + withScarf(o, w) : nothing(occ, ev)}</p>
     ${put ? html`<button class="link small" onClick=${() => open('season')}>${put.move === 'store' ? `Put away ${words(put.items.length, 'warm piece').toLowerCase()} for the summer` : `Bring back ${words(put.items.length, 'piece').toLowerCase()} for the winter`}</button>` : old ? html`<button class="link small" style="text-align:left" onClick=${() => open('item', { id: old.id })}>${old.last ? `You last wore the ${said(old)} on ${short(old.last)}` : `The ${said(old)} ${E.isAre(old)} still waiting for a first wear`}</button>` : null}
     <div class="row" style="margin:16px 0 12px">
       ${o ? html`<button class="btn main" onClick=${() => { wear(o, d, ev); show({ again: false, n: 0, occ: null }); }}>Wear this</button><button class="btn" onClick=${() => show({ n: ui.n + 1, menu: null })}>Show another</button>`
@@ -209,13 +212,13 @@ function Wardrobe() {
     <div class="tabs">${E.GROUPS.map(g => html`<button key=${g} aria-pressed=${String(g === tab)} onClick=${() => { show({ tab: g }); }}>${g}</button>`)}</div>
     ${list.length ? html`<div class=${'shelf g2' + (tab === 'Shoes' ? ' flat' : '')} key=${tab}>${list.map(i => html`<button key=${i.id} onClick=${() => open('item', { id: i.id })}>
       <span class=${'pic' + (i.status === 'clean' && i.fit !== 'tight' ? '' : ' away')}>${Img(i, true)}</span><span class="strong">${i.name}</span><span class="tiny">${note(i)}</span></button>`)}</div>`
-    : html`<p class="quiet g3">${tab === 'Eastern' ? 'No shalwar kameez here yet. Add a photo and they join the outfits for Fridays, Eid and weddings.' : tab === 'Extras' ? 'Belts, watches, caps and sunglasses go here. Add a photo and they finish the outfits.' : 'Nothing here yet.'}</p>`}
+    : html`<p class="quiet g3">${tab === 'Eastern' ? 'No shalwar kameez here yet. Add a photo and they join the outfits for Fridays, Eid and weddings.' : tab === 'Extras' ? 'Scarves, belts, watches, caps and sunglasses go here. Add a photo and they finish the outfits.' : 'Nothing here yet.'}</p>`}
   </main>`;
 }
 
 // The aim is to wear everything: what has not had a turn yet.
 function Unworn() {
-  const all = once(owned()).filter(i => E.slotOf(i) !== 'extra' && i.cond !== 'rough'), left = E.unworn(owned()), done = all.length - left.length;
+  const all = once(owned()).filter(i => (E.slotOf(i) !== 'extra' || i.kind === 'scarf') && i.cond !== 'rough'), left = E.unworn(owned()), done = all.length - left.length;
   return html`<main class="scroll" key="unworn"><${Back} to="Wardrobe" />
     <h1 class="of">Still to wear</h1>
     <p class="quiet g1" style="text-wrap:pretty">${done ? `You have worn ${done} of your ${all.length} pieces so far.` : `None of your ${all.length} pieces has been worn yet.`} The daily outfits bring these forward first.</p>
@@ -278,11 +281,12 @@ function Item() {
     ${ui.menu === 'lent' && html`<div class="g2"><${Typed} label="Who has it" hint="Name" value=${ui.lentTo} set=${t => { ui.lentTo = t; }} /><button class="btn main wide g2" onClick=${() => { const lentTo = (ui.lentTo || '').trim(); ui = { ...ui, menu: null }; doing(`${i.name} lent out.`, editing(i.id, { status: 'lent', lentTo, lentOn: today() })); }}>Save</button></div>`}
     <div class="links g1"><button class="link" onClick=${() => open('edit', { id: i.id })}>Fit and details</button>${E.slotOf(i) !== 'extra' && html`<button class="link" onClick=${() => open('make', { p: { [E.slotOf(i)]: i.id } })}>Build an outfit with ${E.isAre(i) === 'are' ? 'them' : 'it'}</button>`}${i.side && html`<button class="link" onClick=${() => { ui = { ...ui, id: i.side, view: 0, menu: null }; draw(); top(); }}>Turn it inside out</button>`}</div>
     ${E.slotOf(i) !== 'extra' && html`<${Field} id="cond" label="Condition" value=${i.cond || 'good'} list=${Object.entries(E.CONDITIONS)} pick=${cond => { ui = { ...ui, field: null, time: null, shown: 0 }; doing({ good: `The ${said(i)} ${E.isAre(i)} back in every outfit.`, worn: `The ${said(i)} ${E.isAre(i)} kept for casual days.`, rough: `The ${said(i)} ${E.isAre(i)} kept for rough jobs.` }[cond], editing(i.id, { cond })); }} />`}
-    ${E.slotOf(i) === 'extra' ? html`<p class="quiet g3">It joins outfits by itself when it suits them.</p>` : ways.length || ui.time ? html`<h2 class="g3">${ways.length ? `${words(count, 'way')} to wear ${E.isAre(i) === 'are' ? 'them' : 'it'}` : time === 'night' ? 'Better by day' : 'Better at night'}</h2>
+    ${['tee', 'active', 'hoodie', 'jacket', 'jogger', 'shorts', 'runner', 'sneaker'].includes(i.kind) && html`<${Field} id="use" label="Wear for" value=${i.gym ? 'gym' : 'all'} list=${Object.entries(E.USES)} pick=${use => { ui = { ...ui, field: null, time: null, shown: 0 }; doing(`The ${said(i)} ${E.isAre(i)} ${use === 'gym' ? 'kept for workouts' : 'back in every outfit'}.`, editing(i.id, { gym: use === 'gym' ? 1 : 0 })); }} />`}
+    ${E.slotOf(i) === 'extra' && i.kind !== 'scarf' ? html`<p class="quiet g3">It joins outfits by itself when it suits them.</p>` : ways.length || ui.time ? html`<h2 class="g3">${ways.length ? `${words(count, 'way')} to wear ${E.isAre(i) === 'are' ? 'them' : 'it'}` : time === 'night' ? 'Better by day' : 'Better at night'}</h2>
     <div class="b2"><${Times} value=${time} pick=${t => show({ time: t, shown: 0 })} /></div>
     <div class="shelf">${ways.map(o => { const away = E.partsOf(o.p).filter(x => x.id !== i.id && x.status !== 'clean'); return html`<button key=${o.key} onClick=${() => open('outfit', { o })}><${Card} o=${o} /><span class="strong">${OCCASIONS[o.occ].name}</span><span class="tiny">${cap(listOf(E.partsOf(o.p).filter(x => x.id !== i.id).map(said)))}${away.length ? `. The ${said(away[0])} ${E.isAre(away[0])} ${STATUS[away[0].status].toLowerCase()}.` : ''}</span></button>`; })}</div>
     ${ways.length < PAGE ? null : every && shown >= every.length ? html`<p class="quiet g3">That is every good one.</p>` : html`<button class="btn wide g3" onClick=${() => show({ shown: shown + PAGE })}>Show more</button>`}`
-    : html`<h2 class="g3">Nothing goes with it yet</h2><p class="quiet g1">${E.groupOf(i) === 'Eastern' ? 'Add shoes that suit it, such as a Peshawari chappal.' : 'It needs other pieces that suit it.'}</p>`}
+    : html`<h2 class="g3">${i.gym ? 'Waiting for workout clothes' : 'Nothing goes with it yet'}</h2><p class="quiet g1">${E.groupOf(i) === 'Eastern' ? 'Add shoes that suit it, such as a Peshawari chappal.' : i.gym ? `Kept for workouts. Add ${E.missingFor('g', owned()) || 'joggers or shorts'} and the outfits appear here.` : 'It needs other pieces that suit it.'}</p>`}
   </main>`;
 }
 
@@ -326,14 +330,14 @@ function Mine() {
 }
 
 function Outfit() {
-  const event = ui.o.event || null, time = ui.o.time || E.usualTime(ui.o.occ), o = saved(E.idsOf(ui.o.p), ui.o.occ) || ui.o, w = weatherOn(today()), v = S.votes['v:' + o.key] || 0, yesterday = E.addDays(today(), -1);
+  const event = ui.o.event || null, time = ui.o.time || E.usualTime(ui.o.occ), o = { ...(saved(E.idsOf(ui.o.p), ui.o.occ) || ui.o), ...(ui.o.scarf ? { scarf: ui.o.scarf } : {}) }, w = weatherOn(today()), v = S.votes['v:' + o.key] || 0, yesterday = E.addDays(today(), -1);
   const away = E.partsOf(o.p).filter(x => x.status !== 'clean'), last = S.log.filter(l => [l.ids.top || l.ids.full, l.ids.bottom].join('.') === o.core).pop();
   return html`<main class="fixed" key=${'outfit' + o.key}>
     <${Back} />
     <div class="stage"><${Dressed} p=${o.p} extras=${E.extrasFor(o, owned(), w)} motion="settleB" tap=${i => open('item', { id: i.id })} /></div>
     <h1 class="of">${event?.event || OCCASIONS[o.occ].name}${E.hasTime(o.occ, 'night') ? `, ${time}` : ''}</h1>
     <p class="strong g1" style="text-wrap:pretty">${E.outfitName(o.p)}</p>
-    <p class="quiet small g1" style="text-wrap:pretty">${E.why(o, null)} ${E.howTo(o, w)}${last ? ` You last wore this on ${short(last.date)}.` : ''}</p>
+    <p class="quiet small g1" style="text-wrap:pretty">${E.why(o, null)} ${E.howTo(o, w)}${withScarf(o, w)}${last ? ` You last wore this on ${short(last.date)}.` : ''}</p>
     <div class="links g1"><button class="link" aria-pressed=${String(v > 0)} style=${v > 0 ? 'font-weight:600' : ''} onClick=${() => vote(o, 1)}>${v > 0 ? 'Showing more like this' : 'More like this'}</button><button class="link" aria-pressed=${String(v < 0)} style=${v < 0 ? 'font-weight:600' : ''} onClick=${() => vote(o, -1)}>${v < 0 ? 'Showing fewer like this' : 'Less like this'}</button><button class="link" onClick=${() => open('make', { p: E.idsOf(o.p), occ: o.occ })}>Change a piece</button>${own(o) && html`<button class="link" onClick=${() => { const m = own(o); back(); doing('Taken out of your outfits.', s => ({ mine: s.mine.filter(x => x !== m) })); }}>Remove</button>`}</div>
     <div class="row" style="margin:6px 0 12px">${away.length ? html`<button class="btn" onClick=${() => open('item', { id: away[0].id })}>The ${said(away[0])} ${E.isAre(away[0])} ${STATUS[away[0].status].toLowerCase()}</button>` : html`<button class="btn main" onClick=${() => { wear(o, today(), event); root('today', { toast: ui.toast }); }}>Wear this</button>${!wornOn(yesterday).length && html`<button class="btn" onClick=${() => { wear(o, yesterday, event); }}>I wore this yesterday</button>`}`}</div>
   </main>`;
@@ -376,7 +380,7 @@ function Day() {
     ${occ === 'w' && html`<${EventPart} date=${d} ev=${ev} />`}
     <div class="stage" style=${occ === 'w' ? 'height:390px;flex:none' : ''}>${o && html`<${Dressed} key=${o.key} p=${o.p} extras=${E.extrasFor(o, owned(), w)} motion=${ui.n % 2 ? 'settleB' : 'settleA'} tap=${i => open('item', { id: i.id })} />`}</div>
     <p class="name">${o ? E.outfitName(o.p) : 'Nothing for this yet'}</p>
-    <p class="quiet small g1" style="text-wrap:pretty">${o ? `${occ === 'w' && !o.p.full && o.p.bottom.kind !== 'suit' ? (['blazer', 'waistcoat'].includes(o.p.outer?.kind) ? E.why(o, w) + ' A shalwar kameez with your waistcoat would suit it even better.' : 'This is the closest you have. A shalwar kameez with a waistcoat would suit it better.') : E.why(o, w)} ${E.howTo(o, w) || ''}` : nothing(occ, ev)}${who ? ' ' + who : ''}</p>
+    <p class="quiet small g1" style="text-wrap:pretty">${o ? `${occ === 'w' && !o.p.full && o.p.bottom.kind !== 'suit' ? (['blazer', 'waistcoat'].includes(o.p.outer?.kind) ? E.why(o, w) + ' A shalwar kameez with your waistcoat would suit it even better.' : 'This is the closest you have. A shalwar kameez with a waistcoat would suit it better.') : E.why(o, w)} ${E.howTo(o, w) || ''}${withScarf(o, w)}` : nothing(occ, ev)}${who ? ' ' + who : ''}</p>
     <div class="row" style="margin:16px 0 12px">${o ? html`${is ? html`<button class="btn main" onClick=${() => { wear(o, d, ev); root('today', { toast: ui.toast }); }}>Wear this</button>` : html`<button class="btn main" onClick=${() => { ui = { ...ui, n: 0 }; kept ? change(setDate(d, { fixed: null })) : (change(setDate(d, { occ, fixed: E.idsOf(o.p) }), true), say(`Kept for ${weekday(d)}.`)); }}>${kept ? 'Let it change' : 'Keep this one'}</button>`}<button class="btn" onClick=${() => show({ n: (ui.n || 0) + 1, menu: null })}>Show another</button>` : html`<button class="btn" onClick=${() => open('missing')}>See what is missing</button>`}</div>
   </main>`;
 }
@@ -547,9 +551,9 @@ function WornScreen() {
     <h1>What you wore</h1>
     <div class="apart g1"><button class="link" onClick=${() => move(-1)}>Earlier</button><span class="strong">${first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span><button class="link" disabled=${E.iso(first).slice(0, 7) >= today().slice(0, 7)} onClick=${() => move(1)}>Later</button></div>
     <div class="month">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => html`<span key=${d}>${d}</span>`)}${Array.from({ length: lead }, (_, k) => html`<span key=${'x' + k}></span>`)}${Array.from({ length: n }, (_, k) => {
-      const d = E.iso(new Date(now.getFullYear(), now.getMonth(), k + 1, 12)), l = wornOn(d)[0], o = l && saved(l.ids, l.occ);
+      const d = E.iso(new Date(now.getFullYear(), now.getMonth(), k + 1, 12)), l = wornOn(d)[0], o = l && logged(l);
       return o ? html`<button key=${d} aria-label=${long(d)} onClick=${() => show({ pickDay: ui.pickDay === d ? null : d })}>${k + 1}<${Card} o=${o} /></button>` : html`<span key=${d}>${k + 1}<span class="none" style="display:block"></span></span>`; })}</div>
-    ${entries.map(l => { const o = saved(l.ids, l.occ); return o && html`<div class="day g2" key=${l.date + l.occ}><${Card} o=${o} /><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${long(l.date)}</span><span style="display:block">${l.event || OCCASIONS[l.occ].name}${l.group ? ', ' + l.group : ''}</span><span class="tiny" style="display:block">${E.outfitName(o.p)}</span><button class="link small" onClick=${() => { unwear(l); show({ pickDay: null }); }}>Remove this</button></span></div>`; })}
+    ${entries.map(l => { const o = logged(l); return o && html`<div class="day g2" key=${l.date + l.occ}><${Card} o=${o} /><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${long(l.date)}</span><span style="display:block">${l.event || OCCASIONS[l.occ].name}${l.group ? ', ' + l.group : ''}</span><span class="tiny" style="display:block">${E.outfitName(o.p)}</span><button class="link small" onClick=${() => { unwear(l); show({ pickDay: null }); }}>Remove this</button></span></div>`; })}
     <p class="quiet g3">${used.length ? `You have worn ${used.length} of your ${all.length} pieces since ${short(S.since)}.` : 'Tap Wear this on an outfit and it shows up here.'}</p>
     ${most.length ? html`<h2 class="g4">Worn most</h2>${most.map(i => html`<button class="line" key=${i.id} onClick=${() => open('item', { id: i.id })}><span class="pic">${Img(i, true)}</span><span><span class="strong" style="display:block">${i.name}</span><span class="tiny">${i.wears === 2 ? 'Twice' : i.wears + ' times'}</span></span></button>`)}` : null}
   </main>`;

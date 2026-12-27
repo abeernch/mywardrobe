@@ -71,6 +71,8 @@ try {
   await tap('Outfits', 'nav'); await tap('Make your own'); await tap('Jacket or coat'); await tap('Navy wool coat'); await tap('Top'); await tap('Uniworth white shirt'); await tap('Trousers or suit'); await tap('Grey dress trousers'); await tap('Shoes', 'main'); await tap('Brown lace-up boots'); await shot('09_make'); await has('Good for', 'The outfit he made'); await tap('Save outfit'); await shot('09_mine'); await has('Your own outfits', 'After saving');
   await tap('Wardrobe', 'nav'); await tap('Still to wear'); await shot('09_still'); await has('pieces so far', 'Still to wear');
   await tap('Wardrobe', 'nav'); await tap('Bottoms', '.tabs'); await tap('Mid blue jeans'); await tap('Condition'); await tap('Rough jobs only'); await sleep(2500); await shot('09_condition'); await has('kept for rough jobs', 'The jeans'); check(await js(`app.items().find(i => i.id === 'b10').cond`) === 'rough', 'the condition is kept');
+  await tap('Wardrobe', 'nav'); await tap('Extras', '.tabs'); await tap('Maroon scarf'); await sleep(6000); await has('ways to wear it', 'The scarf'); await js(`document.querySelector('.shelf button').click()`); await sleep(1200); await has('Add the maroon scarf', 'The outfit with it'); check(await broken() === 0, 'the scarf is in the picture'); await shot('09_scarf');
+  await tap('Wardrobe', 'nav'); await tap('Layers', '.tabs'); await tap('Teal and black hoodie'); await has('Kept for workouts', 'The Under Armour hoodie'); await shot('09_workout');
   await tap('Laundry', 'nav'); await shot('10_laundry');
 
   await tap('Plan', 'nav'); await shot('11_plan');

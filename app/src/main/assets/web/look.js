@@ -59,7 +59,10 @@ export function layout(p, extras = []) {
     }
     if (p.shoes && p.bottom.kind !== 'suit') out.push(place(p.shoes, shoe, 5, { x: 6, bottom: 2, w: 148 }, 300));
   }
-  extras.slice(0, 3).forEach((e, k) => out.push(place(e, first(e), 6, { x: 150 - k * 6, y: 300 - k * 62, w: 50, h: 60 }, 380)));
+  // A scarf hangs round the neck of the jacket or sweater, everything else lies in the gap by the shoes.
+  const scarf = extras.find(e => e.kind === 'scarf'), on = scarf && out.find(b => b.i === (p.outer || p.mid));
+  if (on) { const h = Math.min(on.h * .74, on.w * 1.02), [sw, sh] = sizeOf(scarf, first(scarf)), w = h * sw / sh; out.push({ i: scarf, v: first(scarf), z: on.z + .5, wait: 420, w, h, x: on.x + (on.w - w) / 2, y: on.y - h * .035 }); }
+  extras.filter(e => e !== scarf).slice(0, 3).forEach((e, k) => out.push(place(e, first(e), 6, { x: 150 - k * 6, y: 300 - k * 62, w: 50, h: 60 }, 380)));
   return out;
 }
 export async function picture(p, extras) {

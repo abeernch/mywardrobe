@@ -20,21 +20,22 @@ test('every piece has its pictures and known values', () => {
     for (const v of i.views) { assert.ok(sizes[v], v); assert.ok(fs.existsSync(new URL(`pics/${v}.webp`, web)) && fs.existsSync(new URL(`thumbs/${v}.webp`, web)), v); }
   }
 });
+const sporty = () => [thing('jogger', 'charcoal'), thing('shorts', 'black')];
 test('every piece can be worn: up to twenty good ways, and at least a few', () => {
-  const c = ctx();
+  const c = ctx({ items: [...fresh(), ...sporty()] });
   for (const i of c.items) {
-    if (i.cond === 'rough') continue;
+    if (i.cond === 'rough' || !seeds.some(s => s.id === i.id)) continue;
     const day = E.waysToWear(i.id, { ...c, time: 'day' }), night = E.waysToWear(i.id, { ...c, time: 'night' }), w = E.waysToWear(i.id, c);
     assert.ok(w.length >= 4 && w.length <= 20 && day.length <= 20 && night.length <= 20, `${i.name}: ${w.length}`);
     assert.ok(day.length + night.length >= 4, `${i.name}: ${day.length} by day, ${night.length} after dark`);
-    assert.ok(w.every(o => E.partsOf(o.p).some(x => x.id === i.id)), i.name);
+    assert.ok(w.every(o => [...E.partsOf(o.p), o.scarf].some(x => x?.id === i.id)), i.name);
     assert.equal(new Set(w.map(o => o.key)).size, w.length, i.name);
     assert.ok(!E.waysToWear(i.id, { ...c, time: 'night' }).some(o => ['o', 'p', 'k'].includes(o.occ)), i.name);
   }
 });
 test('nothing is left out: every piece turns up in the full lists', () => {
-  const seen = new Set(), c = ctx({ weather: null });
-  for (const k of E.CATEGORIES.flatMap(g => g[1])) { const x = E.category(k); for (const time of ['day', 'night']) if (E.hasTime(x.occ, time)) for (const o of E.everyOutfit(x.occ, { ...c, event: x.event, time })) E.partsOf(o.p).forEach(i => seen.add(i.id)); }
+  const seen = new Set(), c = ctx({ weather: null, items: [...fresh(), ...sporty()] });
+  for (const k of E.CATEGORIES.flatMap(g => g[1])) { const x = E.category(k); for (const time of ['day', 'night']) if (E.hasTime(x.occ, time)) for (const o of E.everyOutfit(x.occ, { ...c, event: x.event, time })) [...E.partsOf(o.p), ...E.extrasFor(o, c.items, SKY.cold)].forEach(i => seen.add(i.id)); }
   assert.deepEqual(seeds.filter(i => !seen.has(i.id)).map(i => i.name), []);
 });
 test('the navy wool coat, a white formal shirt and the grey dress trousers is offered', () => {
@@ -51,6 +52,24 @@ test('nothing that looks out of place', () => {
     if (p.outer && p.outer.warm >= .6 && p.outer.kind === 'jacket') assert.ok(E.feelsFor(weather, occ) <= 4, say);
     if (p.outer?.rain > 1) assert.ok(weather.rain >= 40, say);
   }
+});
+test('the Under Armour and adidas hoodies are for workouts and nothing else', () => {
+  const sport = ['h05', 'h06', 'h08'], c = ctx({ items: [...fresh(), ...sporty()], weather: SKY.cold, any: true, all: true });
+  for (const occ of Object.keys(E.OCCASIONS)) { const mids = new Set(E.build(occ, c).map(o => o.p.mid?.id)); for (const id of sport) assert.equal(mids.has(id), occ === 'g', `${id} ${occ}`); }
+  assert.ok(E.build('g', c).every(o => !o.p.mid || sport.includes(o.p.mid.id)));
+  const items = fresh(); items.find(i => i.id === 'h05').gym = 0; assert.ok(E.build('c', { ...c, items }).some(o => o.p.mid?.id === 'h05'));      // his to change
+});
+test('scarves come out in the cold, one at a time, and only with what suits them', () => {
+  const items = fresh(), all = new Set();
+  for (const occ of ['o', 's', 'd', 'c', 'v', 'm', 'f']) for (const o of E.build(occ, ctx({ weather: SKY.cold, any: true }))) {
+    const s = E.extrasFor(o, items, SKY.cold).filter(i => i.kind === 'scarf'), seen = E.partsOf(o.p); assert.ok(s.length < 2);
+    if (!s.length) continue;
+    all.add(s[0].id); assert.ok((o.p.outer || o.p.mid) && !seen.some(i => i.bold && s[0].bold), E.outfitName(o.p));
+    if (occ === 'f') assert.equal(s[0].id, 'x03');
+    if (s[0].id === 'x01') assert.ok(!seen.some(i => i !== o.p.top && ['burgundy', 'mustard', 'plum', 'red', 'royal', 'olive'].includes(i.colour)), E.outfitName(o.p));
+    assert.ok(!E.extrasFor(o, items, SKY.mild).some(i => i.kind === 'scarf'));
+  }
+  assert.equal(all.size, 3);
 });
 test('day and night differ', () => {
   const night = E.build('d', ctx({ time: 'night', any: true })), day = E.build('c', ctx({ time: 'day', any: true }));
