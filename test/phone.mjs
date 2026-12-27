@@ -31,7 +31,8 @@ const js = expression => new Promise((ok, no) => {
 });
 // A real tap in the middle of the element with this text.
 async function tap(text, within = '') {
-  const at = await js(`(() => { const all = [...document.querySelectorAll('${within} button, ${within} a')].filter(b => b.innerText.trim().startsWith(${JSON.stringify(text)}) || b.getAttribute('aria-label') === ${JSON.stringify(text)}); const b = all.find(b => b.innerText.trim() === ${JSON.stringify(text)}) || all[0]; if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; })()`);
+  const find = () => js(`(() => { const all = [...document.querySelectorAll('${within} button, ${within} a')].filter(b => b.innerText.trim().startsWith(${JSON.stringify(text)}) || b.getAttribute('aria-label') === ${JSON.stringify(text)}); const b = all.find(b => b.innerText.trim() === ${JSON.stringify(text)}) || all[0]; if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return [(r.left + r.width / 2) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; })()`);
+  let at = await find(); for (let n = 0; n < 12 && !at; n++) { await sleep(700); at = await find(); }      // the emulator is far slower than a phone
   if (!at) return fail(`"${text}" is not on the screen`);
   await sleep(150); sh(`input tap ${Math.round(at[0])} ${Math.round(at[1])}`); await sleep(900);
 }
@@ -48,7 +49,7 @@ try {
   const broken = () => js(`[...document.images].filter(i => i.complete && !i.naturalWidth).length`);
   check(await broken() === 0, 'every picture on Today loads');
   console.log('time for the first screen:', await js('document.documentElement.dataset.ready'), 'ms; weather:', await js(`JSON.stringify(app.state().weather?.days?.[Object.keys(app.state().weather.days)[0]] || null)`));
-  { const at = await js(`(() => { const r = document.querySelector('.pull').getBoundingClientRect(); return [(r.left + 60) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; })()`); sh(`input tap ${at.map(Math.round).join(' ')}`); await sleep(900); check(await js(`!!document.querySelector('.menu')`), 'tapping the weather line opens the occasions'); } await shot('02_occasions');
+  { const at = await js(`(() => { const r = document.querySelector('.pull').getBoundingClientRect(); return [(r.left + 60) * devicePixelRatio, (r.top + r.height / 2) * devicePixelRatio]; })()`); sh(`input tap ${at.map(Math.round).join(' ')}`); for (let n = 0; n < 12 && !await js(`!!document.querySelector('.menu')`); n++) await sleep(700); check(await js(`!!document.querySelector('.menu')`), 'tapping the weather line opens the occasions'); } await shot('02_occasions');
   sh('input keyevent KEYCODE_BACK'); await sleep(600);
   check(await js(`!document.querySelector('.menu')`), 'the back button closes the menu');
   await tap('Show another'); await shot('03_another');
@@ -56,6 +57,7 @@ try {
   check(await js(`(() => { const s = app.state(), l = s.log[s.log.length - 1]; return Object.values(l.ids).filter(Boolean).every(id => { const i = app.items().find(x => x.id === id); return i.wears === 1 && i.last === l.date && i.worn <= 1; }); })()`), 'one wear counts once');
 
   for (const tab of ['Tops', 'Bottoms', 'Layers', 'Suits', 'Shoes', 'Eastern']) { await tap('Wardrobe', 'nav'); await tap(tab, '.tabs'); await shot('05_' + tab.toLowerCase()); check(await broken() === 0, `pictures under ${tab} load`); }
+  await tap('Tops', '.tabs'); await js(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('see how many')).click()`); await sleep(900); await has('T-shirts', 'What you own'); await has('Sweatshirts', 'What you own'); await shot('05_count'); await tap('Hoodies'); await sleep(900); await has('Teal and black hoodie', 'Tapping Hoodies'); await shot('05_hoodies');
   await tap('Shoes', '.tabs'); await tap('Brown lace-up boots'); await tap('Turn it'); await shot('06_boots');
   await has('ways to wear them', 'The boots');
   await js(`document.querySelector('main').scrollTop = 700`); await shot('07_ways'); await tap('Night', '.tabs'); await shot('07_ways_night'); await tap('Day', '.tabs');

@@ -17,8 +17,8 @@ export const KINDS = {
   jogger:     { label: 'Joggers or track pants', group: 'Bottoms', slot: 'bottom', dress: 2, warm: .24, wash: 2 },
   shorts:     { label: 'Shorts', group: 'Bottoms', slot: 'bottom', dress: 2, warm: .10, wash: 2 },
   suit:       { label: 'Suit', group: 'Suits', slot: 'bottom', dress: 8, warm: .55, wash: 5 },
-  sweater:    { label: 'Sweater', group: 'Layers', slot: 'mid', dress: 5, warm: .30, wash: 4 },
-  hoodie:     { label: 'Hoodie or sweatshirt', group: 'Layers', slot: 'mid', dress: 3, warm: .32, wash: 3 },
+  sweater:    { label: 'Sweater or sweatshirt', group: 'Layers', slot: 'mid', dress: 5, warm: .30, wash: 4 },
+  hoodie:     { label: 'Hoodie', group: 'Layers', slot: 'mid', dress: 3, warm: .32, wash: 3 },
   jacket:     { label: 'Casual jacket', group: 'Layers', slot: 'outer', dress: 3.8, warm: .30, wash: 25 },
   overshirt:  { label: 'Overshirt', group: 'Layers', slot: 'outer', dress: 4.6, warm: .22, wash: 6 },
   blazer:     { label: 'Blazer', group: 'Layers', slot: 'outer', dress: 6.6, warm: .28, wash: 12 },
@@ -139,6 +139,12 @@ export const said = i => i.proper ? i.name : i.name.charAt(0).toLowerCase() + i.
 export const kindOf = i => KINDS[i.kind] || KINDS.tee;
 export const groupOf = i => kindOf(i).group;
 export const slotOf = i => kindOf(i).slot;
+// The types a wardrobe is counted in, in the order they are shown.
+const TYPES = { shirt: 'Shirts', polo: 'Polo shirts', tee: 'T-shirts', active: 'Sports tops', jeans: 'Jeans', chino: 'Chinos', dress: 'Dress trousers', cargo: 'Cargo trousers', jogger: 'Joggers', shorts: 'Shorts', sweater: 'Sweaters', sweatshirt: 'Sweatshirts', hoodie: 'Hoodies', jacket: 'Jackets', overshirt: 'Overshirts', blazer: 'Blazers', waistcoat: 'Waistcoats', coat: 'Coats', shawl: 'Shawls', suit: 'Suits', oxford: 'Oxfords', derby: 'Derbies and brogues', loafer: 'Loafers', boot: 'Leather boots', chukka: 'Suede boots', casualshoe: 'Casual lace-ups', slipon: 'Slip-ons', sneaker: 'Sneakers', runner: 'Running shoes', sandal: 'Sandals', chappal: 'Chappals', khussa: 'Khussas', kameez: 'Shalwar kameez', sherwani: 'Sherwanis', scarf: 'Scarves', belt: 'Belts', watch: 'Watches', cap: 'Caps', sunglasses: 'Sunglasses' };
+export const typeOf = i => i.sweatshirt ? 'sweatshirt' : i.kind;
+// [{ type, name, items, count }]. A reversible jacket is shown twice but counted once.
+export const byType = list => Object.keys(TYPES).map(type => { const items = list.filter(i => typeOf(i) === type); return { type, name: TYPES[type], items, count: new Set(items.map(i => i.same || i.id)).size }; }).filter(t => t.count);
+export const shirtKinds = list => { const n = f => list.filter(f).length, some = (c, t) => c ? `${c} ${t}` : null, long = n(i => i.long); return cap(listOf([some(n(i => i.pattern === 'plain'), 'plain'), some(n(i => i.pattern === 'check'), 'checked'), some(n(i => !['plain', 'check'].includes(i.pattern)), 'striped or printed')].filter(Boolean))) + '. ' + listOf([some(long, 'long sleeve'), some(list.length - long, 'short sleeve')].filter(Boolean)) + '.'; };
 const plural = i => ['Bottoms', 'Shoes'].includes(groupOf(i)) && i.kind !== 'suit';
 export const isAre = i => plural(i) ? 'are' : 'is';
 const strong = i => !!COLOURS[i.colour]?.[2];

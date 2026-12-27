@@ -71,6 +71,14 @@ test('scarves come out in the cold, one at a time, and only with what suits them
   }
   assert.equal(all.size, 3);
 });
+test('the wardrobe is counted by type, with nothing left out or counted twice', () => {
+  const types = E.byType(seeds), n = Object.fromEntries(types.map(t => [t.type, t.count]));
+  assert.deepEqual(new Set(types.flatMap(t => t.items.map(i => i.id))), new Set(seeds.map(i => i.id)));
+  assert.equal(types.reduce((s, t) => s + t.items.length, 0), seeds.length);
+  assert.deepEqual([n.shirt, n.polo, n.tee, n.hoodie, n.sweatshirt, n.sweater, n.scarf], [30, 11, 8, 8, 3, 13, 3]);
+  assert.equal(n.jacket, 11);                                                                         // twelve looks, one of them the same jacket inside out
+  assert.equal(E.shirtKinds(seeds.filter(i => i.kind === 'shirt')), '13 plain, 12 checked and 5 striped or printed. 26 long sleeve and 4 short sleeve.');
+});
 test('day and night differ', () => {
   const night = E.build('d', ctx({ time: 'night', any: true })), day = E.build('c', ctx({ time: 'day', any: true }));
   assert.ok(night.length > 50 && day.length > 50);

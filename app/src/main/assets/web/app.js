@@ -65,13 +65,14 @@ function upTo(n) {
 const week = () => upTo(8);
 const optionsFor = (d, occ, event, time = E.usualTime(occ)) => { const w = (d === today() ? upTo(1) : week()).find(x => x.date === d); return w && w.occ === occ && !w.worn && w.event === event && time === E.usualTime(occ) ? w.options : (cache['o' + d + occ + time + JSON.stringify(event)] ||= E.dayOptions(occ, { ...baseCtx(), time, date: d, weather: weatherOn(d), event, ironOk: d !== today() })); };
 
-let preparing;
+let preparing, touched = 0;                                 // never in the way of a finger on the screen
+addEventListener('pointerdown', () => { touched = Date.now(); }, true);
 function prepareDays() {                                    // pictures for the home screen widget and the reminder
   if (!N.onPhone && !asked.get('widget')) return;
   clearTimeout(preparing);
   preparing = setTimeout(async () => {
     const list = [];
-    for (let k = 1; k <= 8; k++) { upTo(k); const plan = cache.plan; await new Promise(r => setTimeout(r, 40)); if (cache.plan !== plan) return prepareDays(); }      // something changed: start again
+    for (let k = 1; k <= 8; k++) { while (Date.now() - touched < 1500) await new Promise(r => setTimeout(r, 200)); upTo(k); const plan = cache.plan; await new Promise(r => setTimeout(r, 40)); if (cache.plan !== plan) return prepareDays(); }      // something changed: start again
     for (const d of week().slice(0, 8)) {
       const e = d.event, label = d.occ === 'w' && e?.event ? e.event : OCCASIONS[d.occ].name;
       const day = { date: d.date, title: label, name: d.pick ? E.outfitName(d.pick.p) : 'Nothing clean for this yet', iron: d.pick ? E.partsOf(d.pick.p).filter(i => i.status === 'iron').map(said).join(', ') : '', wall: WALLS[d.occ], worn: !!d.worn };
@@ -208,11 +209,24 @@ function Wardrobe() {
   const tab = ui.tab || 'Tops', list = owned().filter(i => E.groupOf(i) === tab);
   return html`<main class="scroll" key="wardrobe">
     <div class="apart"><h1>Wardrobe</h1><button class="link" onClick=${() => open('add', { mode: 'own' })}>Add clothes</button></div>
+    <button class="link small" onClick=${() => open('count')}>${once(owned()).length} pieces, see how many of each</button>
     <div class="links small"><button class="link small" onClick=${() => open('add', { mode: 'shop' })}>Check a shop find</button><button class="link small" onClick=${() => open('missing')}>What is missing</button>${E.unworn(owned()).length ? html`<button class="link small" onClick=${() => open('unworn')}>Still to wear</button>` : null}</div>
     <div class="tabs">${E.GROUPS.map(g => html`<button key=${g} aria-pressed=${String(g === tab)} onClick=${() => { show({ tab: g }); }}>${g}</button>`)}</div>
-    ${list.length ? html`<div class=${'shelf g2' + (tab === 'Shoes' ? ' flat' : '')} key=${tab}>${list.map(i => html`<button key=${i.id} onClick=${() => open('item', { id: i.id })}>
-      <span class=${'pic' + (i.status === 'clean' && i.fit !== 'tight' ? '' : ' away')}>${Img(i, true)}</span><span class="strong">${i.name}</span><span class="tiny">${note(i)}</span></button>`)}</div>`
+    ${list.length ? (tab === 'Shoes' ? [{ type: 'shoes', name: 'Pairs', count: list.length, items: list }] : E.byType(list)).map(t => html`<section key=${t.type} id=${'type-' + t.type}><div class="apart g3 b2"><h2>${t.name}</h2><span class="quiet">${t.count}</span></div>
+      <div class=${'shelf' + (tab === 'Shoes' ? ' flat' : '')}>${t.items.map(i => html`<button key=${i.id} onClick=${() => open('item', { id: i.id })}>
+      <span class=${'pic' + (i.status === 'clean' && i.fit !== 'tight' ? '' : ' away')}>${Img(i, true)}</span><span class="strong">${i.name}</span><span class="tiny">${note(i)}</span></button>`)}</div></section>`)
     : html`<p class="quiet g3">${tab === 'Eastern' ? 'No shalwar kameez here yet. Add a photo and they join the outfits for Fridays, Eid and weddings.' : tab === 'Extras' ? 'Scarves, belts, watches, caps and sunglasses go here. Add a photo and they finish the outfits.' : 'Nothing here yet.'}</p>`}
+  </main>`;
+}
+
+// How many of each type he owns.
+function Count() {
+  const all = owned(), to = (g, type) => { back(); show({ tab: g }); requestAnimationFrame(() => document.getElementById('type-' + type)?.scrollIntoView()); };
+  return html`<main class="scroll" key="count"><${Back} to="Wardrobe" />
+    <h1 class="of">What you own</h1>
+    <p class="quiet g1">${once(all).length} pieces in all.</p>
+    ${E.GROUPS.map(g => { const l = all.filter(i => E.groupOf(i) === g), types = E.byType(l); return types.length ? html`<section key=${g}><div class="apart g3"><h2>${g}</h2><span class="quiet">${once(l).length}</span></div>
+      ${types.map(t => html`<div class="field" key=${t.type}><button onClick=${() => to(g, t.type)}><span style=${t.type === 'shirt' ? 'padding:12px 0' : ''}>${t.name}${t.type === 'shirt' ? html`<span class="tiny" style="display:block;font-weight:400;text-align:left;text-wrap:pretty">${E.shirtKinds(t.items)}</span>` : null}</span><span>${t.count}</span></button></div>`)}</section>` : null; })}
   </main>`;
 }
 
@@ -581,8 +595,8 @@ function Settings() {
 }
 
 // ---------- the frame ----------
-const SCREENS = { today: Today, wardrobe: Wardrobe, item: Item, outfit: Outfit, laundry: Laundry, plan: Plan, day: Day, outfits: Outfits, category: Category, make: Make, choose: Choose, mine: Mine, unworn: Unworn, add: Add, edit: Edit, missing: Missing, season: Season, trip: Trip, worn: WornScreen, settings: Settings };
-const HOME = { item: 'wardrobe', outfit: 'outfits', category: 'outfits', make: 'outfits', choose: 'outfits', mine: 'outfits', unworn: 'wardrobe', add: 'wardrobe', edit: 'wardrobe', missing: 'wardrobe', season: 'wardrobe', day: 'plan', trip: 'plan', worn: 'plan', settings: 'plan' };
+const SCREENS = { today: Today, wardrobe: Wardrobe, item: Item, outfit: Outfit, laundry: Laundry, plan: Plan, day: Day, outfits: Outfits, category: Category, make: Make, choose: Choose, mine: Mine, unworn: Unworn, count: Count, add: Add, edit: Edit, missing: Missing, season: Season, trip: Trip, worn: WornScreen, settings: Settings };
+const HOME = { item: 'wardrobe', outfit: 'outfits', category: 'outfits', make: 'outfits', choose: 'outfits', mine: 'outfits', unworn: 'wardrobe', count: 'wardrobe', add: 'wardrobe', edit: 'wardrobe', missing: 'wardrobe', season: 'wardrobe', day: 'plan', trip: 'plan', worn: 'plan', settings: 'plan' };
 function App() {
   const s = ui.screen, day = s === 'today' ? upTo(1)[0] : null, occ = day ? ui.occ || day.occ : s === 'outfit' ? ui.o.occ : s === 'day' ? ui.occ : s === 'category' ? E.category(ui.key).occ : null, here = stack[0]?.screen && HOME[s] ? (['today', 'outfits', 'wardrobe', 'laundry', 'plan'].includes(stack[0].screen) ? stack[0].screen : HOME[s]) : HOME[s] || s;
   return html`<div class="wall" style=${`background-color:${occ ? WALLS[occ] : PLAIN}`}>
