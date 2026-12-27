@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as E from '../app/src/main/assets/web/engine.js';
 import { read } from '../app/src/main/assets/web/weather.js';
 
-const web = new URL('../app/src/main/assets/web/', import.meta.url), json = f => JSON.parse(fs.readFileSync(new URL(f, web)));
+const web = new URL('../app/src/mine/assets/web/', import.meta.url), json = f => JSON.parse(fs.readFileSync(new URL(f, web)));
 const seeds = json('wardrobe.json'), fresh = () => seeds.map(i => ({ ...i, status: 'clean', worn: 0, wears: 0, added: '2026-12-26' }));
 const SKY = { cold: { day: 8, eve: 5, min: 2, max: 12, rain: 5 }, mild: { day: 20, eve: 16, min: 10, max: 24, rain: 5 }, hot: { day: 40, eve: 34, min: 27, max: 42, rain: 5 }, wet: { day: 31, eve: 29, min: 25, max: 34, rain: 80 } };
 const ctx = (x = {}) => ({ items: fresh(), date: '2026-12-26', weather: SKY.mild, votes: {}, log: [], ...x });
@@ -234,4 +234,23 @@ test('a forecast is read into days', () => {
   const f = read({ hourly: { time, apparent_temperature: time.map((_, h) => 5 + (h % 24) / 2), precipitation_probability: time.map((_, h) => h < 24 ? 10 : 70), weather_code: time.map((_, h) => h < 24 ? 0 : 61) }, daily: { time: ['2026-12-26', '2026-12-27'], temperature_2m_max: [18, 15], temperature_2m_min: [4, 6] } });
   assert.equal(f.days['2026-12-26'].text, 'clear'); assert.equal(f.days['2026-12-27'].text, 'rain'); assert.equal(f.days['2026-12-27'].rain, 70);
   assert.ok(f.days['2026-12-26'].day > 9 && f.days['2026-12-26'].day < 13);
+});
+
+test('an empty wardrobe, and one with three pieces, never break anything', () => {
+  const none = { items: [], mine: [], votes: {}, log: [], date: '2026-12-28' }, mild = { day: 20, eve: 17, min: 13, max: 23, rain: 0, text: '' };
+  const piece = (id, kind, colour) => ({ id, name: id, kind, colour, lab: E.COLOURS[colour][1], pattern: 'plain', bold: 0, dress: E.KINDS[kind].dress, warm: E.KINDS[kind].warm, fit: 'right', status: 'clean', worn: 0, wears: 0, views: [id] });
+  const three = { ...none, items: [piece('a', 'tee', 'green'), piece('b', 'chino', 'navy'), piece('c', 'sneaker', 'charcoal')] };
+  for (const ctx of [none, three]) for (const occ of Object.keys(E.OCCASIONS)) for (const time of ['day', 'night']) {
+    const l = E.dayOptions(occ, { ...ctx, time, weather: mild, event: null });
+    assert.ok(Array.isArray(l)); if (ctx === none) assert.equal(l.length, 0);
+  }
+  assert.ok(E.dayOptions('c', { ...three, time: 'day', weather: mild, event: null }).length, 'three pieces make a casual outfit');
+  for (const g of E.whatIsMissing(three)) for (const [k, most] of [['Tops', 1], ['Bottoms', 1], ['Shoes', 1]]) assert.ok((g.mates[k] || 0) <= most, 'only owned pieces are counted');
+});
+
+test('the shared version holds no clothes', () => {
+  const at = new URL('../app/src/shared/assets/web/', import.meta.url);
+  assert.deepEqual(JSON.parse(fs.readFileSync(new URL('wardrobe.json', at))), []); assert.deepEqual(JSON.parse(fs.readFileSync(new URL('pics.json', at))), {});
+  assert.deepEqual(fs.readdirSync(at).sort(), ['pics.json', 'wardrobe.json']);
+  const main = fs.readdirSync(new URL('../app/src/main/assets/web/', import.meta.url)); for (const f of ['wardrobe.json', 'pics.json', 'pics', 'thumbs']) assert.ok(!main.includes(f), f + ' belongs to one version, not both');
 });

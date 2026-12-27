@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 SRC = sys.argv[1]
-WEB = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'main', 'assets', 'web')
+WEB = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'mine', 'assets', 'web')
 BIG, SMALL = 1040, 400
 
 

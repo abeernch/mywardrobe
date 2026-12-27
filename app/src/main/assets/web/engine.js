@@ -110,10 +110,10 @@ export const CATEGORIES = [
 ];
 export const category = key => { const [occ, event] = key.split(':'); return { key, occ, event: event ? { event } : null, name: event || OCCASIONS[occ].name }; };
 export const TELLS = {
-  o: 'Neat, comfortable, and anything but shorts.', s: 'A shirt or polo with good trousers, and often a blazer.', c: 'Jeans or chinos with whatever feels easy.', v: 'Tidy and relaxed, nothing loud.', t: 'Soft trousers and shoes that are easy to take off.', h: 'The most comfortable things you own.',
+  o: 'Neat and comfortable, and never shorts.', s: 'A shirt or polo with good trousers, and often a blazer.', c: 'Jeans or chinos with whatever feels easy.', v: 'Tidy and relaxed, nothing loud.', t: 'Soft trousers and shoes that are easy to take off.', h: 'The most comfortable things you own.',
   d: 'A step up from the office, a little darker.', y: 'Dinner clothes with some colour in them.', m: 'For interviews, ceremonies and big meetings. A plain shirt, dress trousers and leather shoes.',
   'w:Mehndi': 'The most colourful and relaxed of the four.', 'w:Nikah': 'Lighter colours, neat and modest.', 'w:Barat': 'The dressiest evening. Dark and formal.', 'w:Walima': 'Formal, in darker or cooler colours.',
-  p: 'Clean, modest and loose enough to pray in.', e: 'Your best shirt and trousers until there is a shalwar kameez.', f: 'Plain and quiet colours only.', k: 'Things that can get dusty, with room to move.', g: 'A T-shirt, joggers or shorts, and running shoes.', j: 'For the mechanic, repairs and anything that can ruin clothes.'
+  p: 'Clean, modest and loose enough to pray in.', e: 'The best you have. A shalwar kameez comes first when there is one.', f: 'Plain and quiet colours only.', k: 'Things that can get dusty, with room to move.', g: 'A T-shirt, joggers or shorts, and running shoes.', j: 'For the mechanic, repairs and anything that can ruin clothes.'
 };
 export const STATUS = { clean: 'Clean', wash: 'In the wash', iron: 'Needs ironing', tailor: 'At the tailor', lent: 'Lent out', stored: 'Stored for the season', gone: 'Given away' };
 // What state a piece is in decides where it may be seen.
@@ -778,16 +778,16 @@ export const IDEAS = [
   make('waistcoat', 'black', 'Black waistcoat', { why: 'It turns a plain shalwar kameez into wedding clothes.' }),
   make('chappal', 'brown', 'Brown Peshawari chappal', { why: 'The natural shoe for shalwar kameez, and fine with jeans.' }),
   make('sweater', 'charcoal', 'Charcoal crew neck sweater', { why: 'A warm layer to wear under a jacket in the cold weeks.' }),
-  make('sweater', 'cream', 'Cream sweater', { why: 'Warm, and light enough to go over your dark shirts.' }),
+  make('sweater', 'cream', 'Cream sweater', { why: 'Warm, and light enough to go over a dark shirt.' }),
   make('blazer', 'navy', 'Navy blazer', { why: 'It lifts chinos and plain shirts for dinners and meetings.' }),
   make('coat', 'charcoal', 'Charcoal coat', { why: 'For the cold weeks, when a light jacket is not enough.' }),
   make('shirt', 'white', 'Plain white shirt', { dress: 6.5, long: 1, why: 'It goes with every pair of trousers.' }),
   make('shirt', 'lightblue', 'Plain light blue shirt', { dress: 6.2, long: 1, why: 'Smart without being stiff, and easy with navy or grey.' }),
-  make('dress', 'charcoal', 'Charcoal dress trousers', { why: 'Right with the Oxfords for formal days.' }),
+  make('dress', 'charcoal', 'Charcoal dress trousers', { why: 'For formal days, with a plain shirt and leather shoes.' }),
   make('dress', 'grey', 'Grey wool trousers', { why: 'They sit well under almost any shirt.' }),
   make('loafer', 'brown', 'Brown leather loafers', { why: 'Smart, and quick to slip off at the mosque.' }),
   make('sneaker', 'white', 'Plain white sneakers', { why: 'Cleaner looking than running shoes with jeans and chinos.' }),
-  make('jogger', 'charcoal', 'Charcoal joggers', { why: 'For the gym, with your running shoes and T-shirts.' }),
+  make('jogger', 'charcoal', 'Charcoal joggers', { why: 'For the gym, with running shoes and a T-shirt.' }),
   make('overshirt', 'olive', 'Olive overshirt', { why: 'A light layer for spring and autumn evenings.' }),
   make('tee', 'white', 'Plain white T-shirt', { dress: 3.2, why: 'A plain one goes with everything, on its own or under a layer.' }),
   make('suit', 'navy', 'Navy suit', { why: 'For a Walima or a formal dinner.' })
@@ -800,7 +800,7 @@ export function newOutfits(item, ctx) {
   const mates = { Tops: new Set(), Bottoms: new Set(), Shoes: new Set(), Layers: new Set(), Eastern: new Set() }, by = {};
   for (const occ of ['o', 's', 'c', 'd', 'm', 'p', 'e', 'w', 'g', 'h', 'k']) for (const o of build(occ, with_)) if (o.score >= (['g', 'h', 'k'].includes(occ) ? .74 : GOOD)) {
     seen.add(o.core); by[occ] = Math.max(by[occ] || 0, o.score);
-    for (const i of partsOf(o.p)) if (i.id !== item.id) mates[groupOf(i)]?.add(i.id);
+    for (const i of partsOf(o.p)) if (i.id !== item.id && (!ctx.counted || ctx.counted.has(i.id))) mates[groupOf(i)]?.add(i.id);
   }
   return { count: seen.size, by, mates: Object.fromEntries(Object.entries(mates).map(([k, v]) => [k, v.size])) };
 }
@@ -841,8 +841,8 @@ export function whatIsMissing(ctx, n = 6) {
     list = [...list, best.i]; Object.assign(now, best.then);
     out.push({ item: best.i, gain: best.g });
   }
-  const all = [...items, ...out.map(o => o.item)];
-  return out.map(o => ({ ...o, mates: newOutfits(o.item, { ...ctx, votes: {}, log: [], items: all }).mates }));
+  const all = [...items, ...out.map(o => o.item)], counted = new Set(items.map(i => i.id));     // only what is owned is counted, never another suggestion
+  return out.map(o => ({ ...o, mates: newOutfits(o.item, { ...ctx, votes: {}, log: [], items: all, counted }).mates }));
 }
 export function similarTo(item, items) {
   return items.filter(i => i.id !== item.id && i.status !== 'gone' && slotOf(i) === slotOf(item) && (i.kind === item.kind || slotOf(i) === 'outer') && i.pattern === item.pattern && dE(i.lab, item.lab) < 15).sort((a, b) => dE(a.lab, item.lab) - dE(b.lab, item.lab))[0] || null;

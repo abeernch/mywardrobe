@@ -36,6 +36,17 @@ android {
             isMinifyEnabled = false
         }
     }
+    // Two apps from the same code. "mine" has my clothes inside. "shared" starts with an empty wardrobe,
+    // for someone else to fill. It has its own id, name and icon colour, so both fit on one phone.
+    flavorDimensions += "wardrobe"
+    productFlavors {
+        create("mine") { dimension = "wardrobe" }
+        create("shared") {
+            dimension = "wardrobe"
+            applicationIdSuffix = ".shared"
+            versionNameSuffix = " shared"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

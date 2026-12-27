@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">My Wardrobe Shared</string>
+    <string name="widget_empty">Open My Wardrobe Shared to see today\'s outfit</string>
+    <color name="icon">#7A5F52</color>
+</resources>

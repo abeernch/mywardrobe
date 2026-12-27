@@ -34,12 +34,17 @@ jobs:
             grep -E "^e: |error:|What went wrong|FAILED|Exception" -A2 build.log | head -60 | while IFS= read -r line; do echo "::error::${line}"; done
             exit 1
           fi
-          cp app/build/outputs/apk/release/app-release.apk my-wardrobe.apk
-          cp app/build/outputs/apk/debug/app-debug.apk check.apk
+          cp app/build/outputs/apk/mine/release/app-mine-release.apk my-wardrobe.apk
+          cp app/build/outputs/apk/shared/release/app-shared-release.apk my-wardrobe-shared.apk
+          cp app/build/outputs/apk/mine/debug/app-mine-debug.apk check.apk
+          cp app/build/outputs/apk/shared/debug/app-shared-debug.apk check-shared.apk
+          # The shared app must never carry my clothes.
+          if unzip -l my-wardrobe-shared.apk | grep -E "web/(pics|thumbs)/"; then echo "::error::my pictures are in the shared app"; exit 1; fi
+          [ "$(unzip -p my-wardrobe-shared.apk assets/web/wardrobe.json | tr -d '[:space:]')" = "[]" ] || { echo "::error::the shared app has clothes in it"; exit 1; }
           ls -la *.apk
 
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: check.apk }
+        with: { name: apk, path: check*.apk }
 
       # A release page is the easiest place to download the APK from the phone.
       - name: Publish latest release
@@ -48,6 +53,9 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest my-wardrobe.apk --title "My Wardrobe ${{ github.run_number }}" \
             --notes "Download my-wardrobe.apk on the phone and install it. Later builds install over it and keep your log."
+          gh release delete shared --yes --cleanup-tag || true
+          gh release create shared my-wardrobe-shared.apk --latest=false --title "My Wardrobe Shared ${{ github.run_number }}" \
+            --notes "The shared version starts with an empty wardrobe. Download my-wardrobe-shared.apk on the phone, install it and add your own clothes. Later builds install over it and keep everything."
 
   ui-test:
     needs: build
@@ -76,7 +84,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: false
           emulator-boot-timeout: 900
-          script: adb install -r check.apk && mkdir -p ui-test && node test/phone.mjs > ui-test/run_log.txt 2>&1; rc=$?; cat ui-test/run_log.txt; exit $rc
+          script: adb install -r check.apk && adb install -r check-shared.apk && mkdir -p ui-test && node test/phone.mjs > ui-test/run_log.txt 2>&1; a=$?; node test/shared.mjs >> ui-test/run_log.txt 2>&1; b=$?; cat ui-test/run_log.txt; exit $((a + b))
       - name: Publish ui-test release
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

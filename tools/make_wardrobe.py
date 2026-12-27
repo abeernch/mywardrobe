@@ -6,7 +6,7 @@ A capital first letter that must stay inside a sentence is marked with ^ at the 
 import json, os, sys
 
 SRC = sys.argv[1]
-WEB = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'main', 'assets', 'web')
+WEB = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'mine', 'assets', 'web')
 T = [
     # polos
     ('p01', 'Black polo', '', 'polo', 'black', 'plain', 0, 4.5, .10, 'right'),
